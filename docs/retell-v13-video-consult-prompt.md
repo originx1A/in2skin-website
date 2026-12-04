@@ -50,7 +50,7 @@ rewrite.
 >   still unclear, you may offer it — the booking system checks, and
 >   will refuse it if they have been before (see below).
 >
-> **Booking it (regular hours, Monday–Saturday, 10:00 AM–4:00 PM
+> **Booking it (regular hours, Monday–Saturday, 9:00 AM–4:00 PM
 > starts):** collect the day, time, name, phone, **email — the email is
 > required, the payment link and confirmation go there — and the format
 > (video or in person).** Then call `book_appointment` with service
@@ -142,7 +142,7 @@ dashboard.
 
 V12 stays as published: peels 55 minutes including the consultation,
 needling $65 / 20 minutes one choice, microdermabrasion $55 / 20
-minutes, hours Monday–Saturday 10:00 AM–4:00 PM starts, max 4
+minutes, hours Monday–Saturday 9:00 AM–4:00 PM starts, max 4
 appointments a day, Sundays closed, Private Hours by request only at
 +$15 once per visit, transfers to Sarah on +1 416-659-6640 during
 regular hours, sociable comments max one per call, polite closings.
