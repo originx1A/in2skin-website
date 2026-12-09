@@ -184,6 +184,11 @@
       .mcal-short .btn.short-consult { background:#ECE7F8; border-color:#6D5BD0; color:#4C3FA3; }
       .mcal-short .btn.short-setup { background:#F3E2E8; border-color:#A84E6B; color:#7A3350; }
       .mcal-short .btn.short-list { background:#E8EAED; border-color:#5B6B7A; color:#3D4A57; }
+      .mcal-short .btn.short-book { background:#FDECEA; border-color:#B42318; color:#7A271A; }
+      .mcal-short .btn.short-calls { background:#E5E7FB; border-color:#4338CA; color:#2E2A8F; }
+      .mcal-short .btn.short-spot { background:#F5EBE0; border-color:#7C4A21; color:#5C3413; }
+      .mcal-short .btn.short-reports { background:#E2E8F7; border-color:#1E3A8A; color:#16295E; }
+      .mcal-short .btn.short-backup { background:#F9E8FB; border-color:#86198F; color:#5B115F; }
       .mcal-nav { display:flex; gap:8px; align-items:center; margin:4px 0 6px; }
       .mcal-nav button { font-family:inherit; font-size:1rem; font-weight:700; padding:6px 12px; min-height:0; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); cursor:pointer; }
       #mcalTitle { flex:1; }
@@ -193,6 +198,7 @@
       .mcal-day .dnum { display:block; font-size:.95rem; font-weight:700; line-height:1.1; }
       .mcal-day .dmark { display:block; font-size:.6rem; font-weight:700; line-height:1.2; min-height:1em; }
       .mcal-day .dmark.book { color:var(--gold); }
+      .mcal-day .dmark .dcount { font-size:.45rem; }
       .mcal-day .dmark.block { color:#16A34A; }
       .mcal-day .dmark.full { color:#7A3B2E; }
       .mcal-day.dim { opacity:.45; }
@@ -3488,7 +3494,7 @@
             var cls = "mcal-day" + (dim ? " dim" : "") + (dateStr === today ? " today" : "") + (dateStr === mcalSelected ? " sel" : "") + (sunday ? " sun" : "") + (hasBook ? " has-book" : "") + (hasBlock ? " has-block" : "") + (full ? " is-full" : "");
             var mark;
             if (full) mark = '<span class="dmark full">FULL</span>';
-            else if (hasBook) mark = '<span class="dmark book">' + active + ' Booked</span>';
+            else if (hasBook) mark = active > 1 ? '<span class="dmark book"><span class="dcount">' + active + '</span> Booked</span>' : '<span class="dmark book">' + active + ' Booked</span>';
             else if (hasBlock) mark = '<span class="dmark block">Personal<br>time</span>';
             else if (sunday) mark = '<span class="dmark">Closed</span>';
             else mark = '<span class="dmark">&nbsp;</span>';
@@ -4054,9 +4060,16 @@
         var SHORTCUTS = [
           ["sec-messages", "Msgs", "short-msgs"], ["sec-payments", "Pay", "short-pay"], ["sec-consult-requests", "Consult", "short-consult"], ["sec-settings", "Setup", "short-setup"], ["sec-calendar", "List", "short-list"]
         ];
+        // Bottom row shows DIFFERENT sections (Tony Dec 9, 2026): it
+        // was an exact copy of the top row — same 5 buttons twice.
+        var SHORTCUTS_BOTTOM = [
+          ["sec-booktime", "Book", "short-book"], ["sec-calls", "Calls", "short-calls"], ["sec-spot", "Spot", "short-spot"], ["sec-reports", "Reports", "short-reports"], ["sec-backup", "Backup", "short-backup"]
+        ];
         (function mcalInit(){
           var html = SHORTCUTS.map(function(s){ return '<button type="button" class="btn btn-ghost ' + s[2] + '" data-goto="' + s[0] + '">' + s[1] + '</button>'; }).join("");
-          ["mcalShortTop", "mcalShortBottom"].forEach(function(id){ var el = document.getElementById(id); if (el) el.innerHTML = html; });
+          var htmlBottom = SHORTCUTS_BOTTOM.map(function(s){ return '<button type="button" class="btn btn-ghost ' + s[2] + '" data-goto="' + s[0] + '">' + s[1] + '</button>'; }).join("");
+          var topEl = document.getElementById("mcalShortTop"); if (topEl) topEl.innerHTML = html;
+          var botEl = document.getElementById("mcalShortBottom"); if (botEl) botEl.innerHTML = htmlBottom;
           document.getElementById("mcalBookBtn").addEventListener("click", function(){ setBookMode("book"); });
           document.getElementById("mcalBlockBtn").addEventListener("click", function(){ setBookMode("block"); });
           document.getElementById("mcalPrev").addEventListener("click", function(){ mcalStepMonth(-1); });

@@ -38,17 +38,33 @@
         fetch("/api/admin/session").then(function(r){ return r.json(); }).then(function(j){
           if (j.signedIn) window.location.href = "/admin/dashboard.html";
         }).catch(function(){});
-        // Magic-link token in the URL? Exchange it for a session.
+        // Magic-link token in the URL? Do NOT exchange it on page load —
+        // a link preview or prefetch would burn the one-use token before
+        // the studio ever taps it (Dec 9, 2026). Show a "Sign me in"
+        // button instead; a human tap cannot be prefetched. The token is
+        // read straight from the emailed link as opened — never rebuilt
+        // from a relayed value.
         var token = new URLSearchParams(location.search).get("token");
         if (token){
-          show("Signing you in…");
-          fetch("/api/admin/verify", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ token: token }) })
-            .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
-            .then(function(res){
-              if (res.ok){ window.location.href = "/admin/dashboard.html"; }
-              else show(res.j.error || "That link did not work — request a fresh one.");
-            })
-            .catch(function(){ show("Could not reach the sign-in service — check your connection and try again."); });
+          show("Your sign-in link is ready — tap below to sign in.", true);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-book btn-big";
+          btn.style.width = "100%";
+          btn.style.margin = "6px 0 18px";
+          btn.textContent = "Sign me in →";
+          btn.addEventListener("click", function(){
+            btn.disabled = true;
+            show("Signing you in…", true);
+            fetch("/api/admin/verify", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ token: token }) })
+              .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+              .then(function(res){
+                if (res.ok){ window.location.href = "/admin/dashboard.html"; }
+                else { btn.disabled = false; show(res.j.error || "That link did not work — request a fresh one."); }
+              })
+              .catch(function(){ btn.disabled = false; show("Could not reach the sign-in service — check your connection and try again."); });
+          });
+          msg.parentNode.insertBefore(btn, msg.nextSibling);
         }
         document.getElementById("magicForm").addEventListener("submit", function(ev){
           ev.preventDefault();
