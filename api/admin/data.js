@@ -139,6 +139,10 @@ const { sendEmail } = require("../../lib/email");
 function publicBooking(b) {
   return {
     id: b.id, serviceName: b.serviceName, service: b.service, format: b.format || null, date: b.date, time: b.time, type: b.type,
+    // Multi-treatment + picked end (Tony Dec 9, 2026): the dashboard
+    // timeline and rows need the extras and the end to show the real
+    // length and the full treatment list.
+    addons: b.addons || [], serviceLabel: b.serviceLabel || b.serviceName, endMin: b.endMin != null ? b.endMin : null,
     name: b.name, phone: b.phone, email: b.email,
     forWhom: b.forWhom || "me",
     guestName: b.guestName, guestPhone: b.guestPhone, guestEmail: b.guestEmail,

@@ -354,7 +354,7 @@
           <form id="walkForm">
             <div class="form-2col">
               <div class="field"><label for="wkName">Client's name</label><input id="wkName" type="text" placeholder="e.g. Alex Taylor" /></div>
-              <div class="field"><label for="wkPhone">Client's phone</label><input id="wkPhone" type="tel" placeholder="e.g. (905) 555-0100" /></div>
+              <div class="field"><label for="wkPhone">Client's phone (optional)</label><input id="wkPhone" type="tel" placeholder="e.g. (905) 555-0100" /></div>
             </div>
             <div class="field"><label for="wkEmail">Client's email</label><input id="wkEmail" type="email" placeholder="e.g. alex@example.com" /></div>
             <div class="form-2col">
@@ -1733,12 +1733,12 @@
           // there is already an event at that time before she blocks it.
           var flag = (typeof bookMode !== "undefined" && bookMode === "block")
             ? ' <span class="flag-booking-here">Booking here</span>' : "";
-          return '<div class="after-item row-booking' + hl + markClass + '"><div>' + markDots + '<strong>' + fmtDate(b.date) + ' · ' + b.time + '</strong>' + flag + ' — ' + b.serviceName
+          return '<div class="after-item row-booking' + hl + markClass + '"><div>' + markDots + '<strong>' + fmtDate(b.date) + ' · ' + b.time + '</strong>' + flag + ' — ' + (b.serviceLabel || b.serviceName)
             + (b.forWhom === "friend"
               ? ' · <strong>Paid by ' + b.name + ' for ' + (b.guestName || "?") + '</strong>'
-                + '<br/>Booker: <a href="tel:' + (b.phone || "").replace(/[^0-9+]/g, "") + '">' + b.phone + '</a> · <a href="mailto:' + b.email + '">' + b.email + '</a>'
+                + '<br/>Booker: ' + (b.phone ? '<a href="tel:' + b.phone.replace(/[^0-9+]/g, "") + '">' + b.phone + '</a>' : 'No phone') + ' · <a href="mailto:' + b.email + '">' + b.email + '</a>'
                 + '<br/>Guest: <a href="tel:' + (b.guestPhone || "").replace(/[^0-9+]/g, "") + '">' + (b.guestPhone || "—") + '</a>' + (b.guestEmail ? ' · <a href="mailto:' + b.guestEmail + '">' + b.guestEmail + '</a>' : ' · <strong style="color:#7A3B2E;">No email for ' + (b.guestName || "guest") + ' — studio phones them</strong>')
-              : ' · ' + (b.guestName || b.name) + ' · ' + b.phone + ' · ' + b.email)
+              : ' · ' + (b.guestName || b.name) + ' · ' + (b.phone || "No phone") + (b.email ? ' · ' + b.email : ''))
             + ' · <em>' + b.status + '</em>' + (b.type === "after" ? ' · Private Hours' : '')
             + (b.giftCode ? ' · gift ' + b.giftCode : '')
             + (b.referredBy ? ' · referred by ' + b.referredBy : '')
@@ -3140,8 +3140,37 @@
           var chm = document.getElementById("mcalChoice"); if (chm) chm.hidden = true; mcalChoice = null;
           if (!skipReload){ loadCal(); refreshMonthSoon(); }
         }
-        document.getElementById("modeBookBtn").addEventListener("click", function(){ openSection("sec-booktime"); setBookMode("book"); });
-        document.getElementById("modeBlockBtn").addEventListener("click", function(){ openSection("sec-booktime"); setBookMode("block"); });
+        // The mode buttons jump straight in (Tony Dec 9, 2026): Book
+        // starts the booking flow, Block off starts the block flow. In
+        // a flow, tapping the other mode switches straight to it (same
+        // day kept); tapping the active mode again goes back to the
+        // calendar day view. No dead taps, no colour-only change.
+        function modeButtonPressed(mode){
+          setBookMode(mode);
+          var date = mcalSelected || todayKey();
+          if (date < todayKey()) date = todayKey();
+          if (mcalFlow){
+            if (mcalFlow.kind === mode){
+              var d = mcalFlow.date;
+              mcalFlow = null;
+              showDay(d);
+              return;
+            }
+            var keep = mcalFlow.date || date;
+            if (mode === "book"){ showDay(keep); startBookFlow(keep); }
+            else { showDay(keep); startBlockFlow(keep); }
+          } else {
+            if (mode === "book"){ showDay(date); startBookFlow(date); }
+            else { showDay(date); startBlockFlow(date); }
+          }
+          // The flow lives in the calendar section — open it first so
+          // the buttons below the calendar still land her on the flow.
+          openSection("sec-calhome");
+          var cal = document.getElementById("sec-calhome");
+          if (cal) cal.scrollIntoView();
+        }
+        document.getElementById("modeBookBtn").addEventListener("click", function(){ modeButtonPressed("book"); });
+        document.getElementById("modeBlockBtn").addEventListener("click", function(){ modeButtonPressed("block"); });
         setBookMode("book", true);
 
         // ---- walk-in booking ----
@@ -3207,7 +3236,8 @@
             overrideGap: document.getElementById("wkOverride").checked,
           };
           if (!body.name){ err.textContent = "Please add the client's name."; glowMiss(document.getElementById("wkName")); return; }
-          if (!body.phone){ err.textContent = "Please add the client's phone."; glowMiss(document.getElementById("wkPhone")); return; }
+          // Phone is optional on a walk-in (Tony Dec 9, 2026) — the
+          // server accepts a missing phone for admin walk-ins.
           if (body.service === "consultation" && body.format !== "in-person" && (!body.email || body.email.indexOf("@") < 1)){ err.textContent = "Add the client's email — the video link goes there."; glowMiss(document.getElementById("wkEmail")); return; }
           if (!body.time){ err.textContent = "Pick a free time for the appointment."; glowMiss(document.getElementById("wkTime")); return; }
           err.textContent = "";
@@ -3392,7 +3422,54 @@
           var mins = mcalServiceMins(b.service);
           if (mins == null) mins = 60;
           (b.addons || []).forEach(function(a){ var am = mcalServiceMins(a); if (am != null) mins += am; });
+          // A picked end time stretches the appointment — the timeline,
+          // the gap and the day view all use the longer length.
+          if (b.endMin != null && b.time){
+            var s = mcalTimeMin(b.time);
+            if (s != null) mins = Math.max(mins, b.endMin - s);
+          }
           return mins;
+        }
+        function mcalServicePrice(id){
+          if (!mcalCatalog) return null;
+          var all = (mcalCatalog.services || []).concat(mcalCatalog.combos || []);
+          for (var i = 0; i < all.length; i++){ if (all[i].id === id && all[i].priceNum != null) return all[i].priceNum; }
+          return null;
+        }
+        // Extra-treatment options (Tony Dec 9, 2026): single treatments
+        // only — never a bundle (a bundle already packs treatments),
+        // never a consultation, never the main treatment or one already
+        // picked. excludeIds are the ids to leave out of this dropdown.
+        function mcalExtraServiceOptions(excludeIds){
+          var html = '<option value="">Pick another treatment…</option>';
+          var wk = document.getElementById("wkService");
+          if (!wk || !wk.options.length) return html;
+          var combos = {};
+          ((mcalCatalog && mcalCatalog.combos) || []).forEach(function(c){ combos[c.id] = true; });
+          for (var i = 0; i < wk.options.length; i++){
+            var o = wk.options[i];
+            if (!o.value || combos[o.value] || o.value === "consultation" || (excludeIds || []).indexOf(o.value) >= 0) continue;
+            html += '<option value="' + o.value + '">' + esc(o.textContent) + '</option>';
+          }
+          return html;
+        }
+        // Total length + price of the main treatment and every extra,
+        // live as she picks. Private Hours adds the $15 premium once.
+        function mcalFlowTotals(d){
+          var mins = 0, cents = 0;
+          var ids = [d.service].concat(d.services || []);
+          ids.forEach(function(id){
+            var m = mcalServiceMins(id); if (m != null) mins += m;
+            var p = mcalServicePrice(id); if (p != null) cents += p * 100;
+          });
+          if (d.type === "after" && d.service && d.service !== "consultation") cents += 1500;
+          return { mins: mins, cents: cents };
+        }
+        // "HH:MM" 24-hour (from a time input) → minutes since midnight.
+        function mcalHHMMMin(hhmm){
+          var m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || "");
+          if (!m) return null;
+          return (+m[1]) * 60 + (+m[2]);
         }
         // A booking that still holds its slot: cancelled never counts;
         // a pending booking whose 30-minute hold expired released it.
@@ -3612,7 +3689,7 @@
           var range = mcalMinLabel(seg.start) + " – " + mcalMinLabel(seg.end);
           if (seg.kind === "book"){
             var b = seg.ref;
-            return "<span class='tl-time'>" + range + "</span> · " + esc(mcalFirstName(b) || "Client") + " — " + esc(b.serviceName || b.service);
+            return "<span class='tl-time'>" + range + "</span> · " + esc(mcalFirstName(b) || "Client") + " — " + esc(b.serviceLabel || b.serviceName || b.service);
           }
           if (seg.kind === "gap"){
             return "<span class='tl-time'>Gap " + range + "</span> · Room reset after " + esc(mcalFirstName(seg.ref) || "the appointment");
@@ -3722,7 +3799,7 @@
           if (sum) sum.style.display = "";
           flowBox.hidden = true;
           var title = document.getElementById("mcalDayTitle");
-          if (title) title.textContent = fmtDate(dateStr) + (mcalIsSunday(dateStr) ? " — closed Sundays" : "");
+          if (title) title.textContent = fmtDate(dateStr) + (mcalIsSunday(dateStr) ? " — closed Sundays" : "") + (bookMode === "block" ? " — block off time" : "");
           var info = mcalDaySegments(dateStr);
           renderTimeline(dateStr, info);
           var openInit = null;
@@ -3763,7 +3840,7 @@
             return;
           }
           if (bookMode === "block"){
-            wrap.innerHTML = '<p><button type="button" class="btn btn-book" data-mcal-blockday>Block off time this day</button></p>';
+            wrap.innerHTML = '<p style="color:var(--ink-soft);">Block-off mode — tap an open stretch above to block those hours, or block the whole day here.</p><p><button type="button" class="btn btn-book" data-mcal-blockday>Block off time this day</button></p>';
             mcalLoadOpen(dateStr);
             return;
           }
@@ -3791,7 +3868,7 @@
         function flowSteps(){ return mcalFlow.kind === "block" ? FLOW_BLOCK_STEPS : FLOW_BOOK_STEPS; }
         function startBookFlow(dateStr, time){
           mcalFlow = { kind: "book", date: dateStr, time: time || "", step: 0, done: false,
-            data: { name: "", service: mcalDefaultService || "", type: "regular", format: "video", phone: "", email: "", gift: "", ref: "", pay: "cash", override: false } };
+            data: { name: "", service: mcalDefaultService || "", services: [], type: "regular", format: "video", phone: "", phoneSkipped: false, email: "", gift: "", ref: "", pay: "cash", override: false, end: "", endTouched: false, pickFirstTime: false } };
           renderFlow();
         }
         // fromMin/toMin (minutes since midnight) prefill the hour she
@@ -3843,14 +3920,26 @@
             if (step === "name"){
               html += '<div class="field"><label for="flName">Client\'s name</label><input id="flName" type="text" placeholder="e.g. Alex Taylor" value="' + esc(d.name) + '" /></div>';
             } else if (step === "treatment"){
+              html += '<div class="field"><label for="flDate">Day</label><input id="flDate" type="date" value="' + esc(mcalFlow.date) + '" /></div>';
               html += '<div class="field"><label for="flService">Treatment</label><select id="flService">' + mcalServiceOptions(d.service) + '</select></div>';
+              // More than one treatment in one booking (Tony Dec 9,
+              // 2026): each extra adds another dropdown; the total
+              // time and price below are the sum of them all.
+              (d.services || []).forEach(function(svcId, i){
+                var exclude = [d.service].concat((d.services || []).filter(function(_, j){ return j !== i; }));
+                html += '<div class="field" style="display:flex; gap:8px; align-items:flex-end;"><div style="flex:1;"><label for="flExtra' + i + '">Also</label><select id="flExtra' + i + '" class="flExtraService" data-extra-idx="' + i + '">' + mcalExtraServiceOptions(exclude).replace('value="' + svcId + '"', 'value="' + svcId + '" selected') + '</select></div><button type="button" class="btn btn-ghost flExtraRemove" data-extra-idx="' + i + '" aria-label="Remove this treatment">×</button></div>';
+              });
+              if ((d.services || []).length < 3) html += '<p><button type="button" class="btn btn-ghost" id="flAddService">+ Add another treatment</button></p>';
+              html += '<p id="flTotal" style="font-weight:700;"></p>';
               html += '<div class="field"><label for="flType">Hours</label><select id="flType"><option value="regular"' + (d.type === "regular" ? " selected" : "") + '>Regular hours</option><option value="after"' + (d.type === "after" ? " selected" : "") + '>Private Hours (+$15)</option></select></div>';
               html += '<div class="field" id="flFormatField" style="display:' + (d.service === "consultation" ? "" : "none") + ';"><label for="flFormat">Format</label><select id="flFormat"><option value="video"' + (d.format === "video" ? " selected" : "") + '>Video call (Google Meet)</option><option value="in-person"' + (d.format === "in-person" ? " selected" : "") + '>In person at the studio</option></select></div>';
-              html += '<div class="field"><label for="flTime">Time — ' + fmtDate(mcalFlow.date) + '</label><select id="flTime"><option value="">Loading times…</option></select></div>';
+              html += '<div class="field"><label for="flTime">Starts at — ' + fmtDate(mcalFlow.date) + '</label><select id="flTime"><option value="">Loading times…</option></select></div>';
+              html += '<div class="field"><label for="flEnd">Ends at</label><input id="flEnd" type="time" value="' + esc(d.end || "") + '" /><p style="color:var(--ink-soft); font-size:.9rem; margin:4px 0 0;">Leave it to end when the treatments finish, or pick a later time. The hour before and after applies after the end.</p></div>';
               html += '<p id="flTimeNote" style="color:var(--ink-soft); font-size:.9rem;"></p>';
               html += '<div class="field"><label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input id="flOverride" type="checkbox"' + (d.override ? " checked" : "") + ' style="margin-top:4px;" /> <span>Show times that skip the 1-hour gap</span></label></div>';
             } else if (step === "phone"){
               html += '<div class="field"><label for="flPhone">Client\'s phone</label><input id="flPhone" type="tel" placeholder="e.g. (905) 555-0100" value="' + esc(d.phone) + '" /></div>';
+              html += '<p><button type="button" class="btn btn-ghost" id="flPhoneSkip">Skip — no phone number</button></p>';
             } else if (step === "payment"){
               var needEmail = d.service === "consultation" && d.format !== "in-person";
               html += '<div class="field"><label for="flPay">Payment</label><select id="flPay">' + ["cash|Paid now — cash", "e-transfer|Paid now — e-transfer", "pay-link|Send a card pay link", "later|Pay at the visit", "no-charge|No charge — on the house"].map(function(o){ var p = o.split("|"); return '<option value="' + p[0] + '"' + (d.pay === p[0] ? " selected" : "") + '>' + p[1] + '</option>'; }).join("") + '</select></div>';
@@ -3880,7 +3969,10 @@
           if (!sel || !mcalFlow || mcalFlow.kind !== "book") return;
           var d = mcalFlow.data;
           sel.innerHTML = '<option value="">Loading…</option>';
-          fetch("/api/availability?date=" + mcalFlow.date + "&service=" + encodeURIComponent(d.service) + "&type=" + d.type + (d.override ? "&overrideGap=1" : ""))
+          // The extras ride along as addons, so the free times fit the
+          // whole visit (main + every extra treatment).
+          var addons = (d.services || []).filter(Boolean).join(",");
+          fetch("/api/availability?date=" + mcalFlow.date + "&service=" + encodeURIComponent(d.service) + "&type=" + d.type + (addons ? "&addons=" + encodeURIComponent(addons) : "") + (d.override ? "&overrideGap=1" : ""))
             .then(function(r){ return r.json(); })
             .then(function(j){
               if (!mcalFlow || mcalFlow.kind !== "book") return;
@@ -3888,10 +3980,42 @@
               if (!times.length){ sel.innerHTML = '<option value="">No free times that day</option>'; return; }
               sel.innerHTML = times.map(function(t){ return '<option value="' + t + '">' + t + '</option>'; }).join("");
               var note = document.getElementById("flTimeNote");
-              if (mcalFlow.time && times.indexOf(mcalFlow.time) >= 0){ sel.value = mcalFlow.time; if (note) note.textContent = ""; }
+              if (mcalFlow.data.pickFirstTime){
+                mcalFlow.data.pickFirstTime = false;
+                mcalFlow.time = times[0];
+                sel.value = times[0];
+                if (note) note.textContent = "";
+              } else if (mcalFlow.time && times.indexOf(mcalFlow.time) >= 0){ sel.value = mcalFlow.time; if (note) note.textContent = ""; }
               else { sel.value = ""; if (note) note.textContent = mcalFlow.time ? "That time doesn't fit this treatment — pick one below." : ""; }
+              flowSyncEnd();
             })
             .catch(function(){ sel.innerHTML = '<option value="">Could not load times</option>'; });
+        }
+        // The end defaults to start + all the treatments' time, and
+        // follows the start until Sarah picks her own end.
+        function flowSyncEnd(){
+          if (!mcalFlow || mcalFlow.kind !== "book") return;
+          var d = mcalFlow.data;
+          if (!mcalFlow.time || d.endTouched) return;
+          var s = mcalTimeMin(mcalFlow.time);
+          if (s == null) return;
+          d.end = mcalMinHHMM(s + mcalFlowTotals(d).mins);
+          var el = document.getElementById("flEnd");
+          if (el) el.value = d.end;
+          flowUpdateTotals();
+        }
+        // Live total line under the treatments: minutes + price.
+        function flowUpdateTotals(){
+          var el = document.getElementById("flTotal");
+          if (!el || !mcalFlow || mcalFlow.kind !== "book") return;
+          var d = mcalFlow.data;
+          var tot = mcalFlowTotals(d);
+          var txt = "Total: " + tot.mins + " minutes · " + money(tot.cents);
+          if (mcalFlow.time && d.end){
+            var s = mcalTimeMin(mcalFlow.time), e = mcalHHMMMin(d.end);
+            if (s != null && e != null && e > s) txt += " · ends " + mcalMinLabel(e);
+          }
+          el.textContent = txt;
         }
         function wireFlowStep(step){
           var d = mcalFlow.data;
@@ -3899,25 +4023,69 @@
           if (mcalFlow.kind === "book"){
             if (step === "name") on("flName", "input", function(){ d.name = this.value; });
             else if (step === "treatment"){
+              on("flDate", "change", function(){
+                if (!this.value) return;
+                mcalFlow.date = this.value;
+                mcalSelected = this.value;
+                renderFlow();
+              });
               on("flService", "change", function(){
                 d.service = this.value;
                 var ff = document.getElementById("flFormatField");
                 if (ff) ff.style.display = d.service === "consultation" ? "" : "none";
+                // A consultation is just the consultation — drop extras.
+                if (d.service === "consultation" && (d.services || []).length){ d.services = []; renderFlow(); return; }
+                flowUpdateTotals();
                 flowLoadTimes();
               });
-              on("flType", "change", function(){ d.type = this.value; flowLoadTimes(); });
+              on("flType", "change", function(){ d.type = this.value; flowUpdateTotals(); flowLoadTimes(); });
               on("flFormat", "change", function(){ d.format = this.value; });
               on("flOverride", "change", function(){ d.override = this.checked; flowLoadTimes(); });
-              on("flTime", "change", function(){ mcalFlow.time = this.value; });
+              on("flTime", "change", function(){ mcalFlow.time = this.value; flowSyncEnd(); });
+              on("flEnd", "change", function(){
+                d.end = this.value;
+                d.endTouched = true;
+                flowUpdateTotals();
+              });
+              on("flAddService", "click", function(){
+                if ((d.services || []).length >= 3) return;
+                d.services.push("");
+                renderFlow();
+              });
+              // Extra-treatment dropdowns and their remove buttons.
+              Array.prototype.forEach.call(document.querySelectorAll(".flExtraService"), function(sel){
+                sel.addEventListener("change", function(){
+                  var i = +this.getAttribute("data-extra-idx");
+                  d.services[i] = this.value;
+                  flowUpdateTotals();
+                  flowLoadTimes();
+                });
+              });
+              Array.prototype.forEach.call(document.querySelectorAll(".flExtraRemove"), function(btn){
+                btn.addEventListener("click", function(){
+                  var i = +this.getAttribute("data-extra-idx");
+                  d.services.splice(i, 1);
+                  renderFlow();
+                });
+              });
               // If the walk-in form's treatments haven't loaded yet,
               // load them and re-render this step once they arrive.
               if (!document.getElementById("wkService") || !document.getElementById("wkService").options.length){
                 loadCatalog();
                 setTimeout(function(){ if (mcalFlow && !mcalFlow.done && mcalFlow.kind === "book" && flowSteps()[mcalFlow.step] === "treatment") renderFlow(); }, 1200);
               }
+              flowUpdateTotals();
               flowLoadTimes();
             }
-            else if (step === "phone") on("flPhone", "input", function(){ d.phone = this.value; });
+            else if (step === "phone"){
+              on("flPhone", "input", function(){ d.phone = this.value; });
+              on("flPhoneSkip", "click", function(){
+                d.phone = "";
+                d.phoneSkipped = true;
+                mcalFlow.step++;
+                renderFlow();
+              });
+            }
             else if (step === "payment"){
               on("flPay", "change", function(){ d.pay = this.value; });
               on("flEmail", "input", function(){ d.email = this.value; });
@@ -3958,6 +4126,8 @@
               d.name = (document.getElementById("flName") || {}).value || d.name;
               if (!d.name.trim()){ flowErr("Please add the client's name."); glowMiss(document.getElementById("flName")); return; }
             } else if (step === "treatment"){
+              var fdate = document.getElementById("flDate");
+              if (fdate && fdate.value){ mcalFlow.date = fdate.value; mcalSelected = fdate.value; }
               d.service = (document.getElementById("flService") || {}).value || d.service;
               d.type = (document.getElementById("flType") || {}).value || d.type;
               d.format = (document.getElementById("flFormat") || {}).value || d.format;
@@ -3965,9 +4135,27 @@
               mcalFlow.time = tsel ? tsel.value : mcalFlow.time;
               if (!d.service){ flowErr("Pick a treatment."); return; }
               if (!mcalFlow.time){ flowErr("Pick a free time for the appointment."); glowMiss(tsel); return; }
+              // Extras: every added row needs a treatment picked.
+              var extraSels = document.querySelectorAll(".flExtraService");
+              d.services = [];
+              for (var ei = 0; ei < extraSels.length; ei++){
+                if (!extraSels[ei].value){ flowErr("Pick a treatment for every row you added, or remove the empty row."); return; }
+                d.services.push(extraSels[ei].value);
+              }
+              // End: must fit all the treatments, and end after it starts.
+              d.end = (document.getElementById("flEnd") || {}).value || d.end;
+              if (d.end){
+                var sMin = mcalTimeMin(mcalFlow.time);
+                var eMin = mcalHHMMMin(d.end);
+                var tot = mcalFlowTotals(d);
+                if (sMin != null && eMin != null){
+                  if (eMin <= sMin){ flowErr("The end time has to be after the start time."); return; }
+                  if (eMin - sMin < tot.mins){ flowErr("That end time is too soon — these treatments need " + tot.mins + " minutes, so the earliest end is " + mcalMinLabel(sMin + tot.mins) + "."); return; }
+                }
+              }
             } else if (step === "phone"){
               d.phone = (document.getElementById("flPhone") || {}).value || d.phone;
-              if (!d.phone.trim()){ flowErr("Please add the client's phone."); glowMiss(document.getElementById("flPhone")); return; }
+              if (!d.phone.trim() && !d.phoneSkipped){ flowErr("Please add the client's phone — or tap Skip if they didn't give one."); glowMiss(document.getElementById("flPhone")); return; }
             } else if (step === "payment"){
               d.email = (document.getElementById("flEmail") || {}).value || d.email;
               d.gift = (document.getElementById("flGift") || {}).value || d.gift;
@@ -3997,19 +4185,23 @@
         }
         function flowSaveBook(){
           var d = mcalFlow.data;
-          // Same POST body and validation as the walk-in form.
+          // Same POST body and validation as the walk-in form. The phone
+          // is optional on a walk-in (Tony Dec 9, 2026) — the Phone step
+          // offers a Skip, and the server accepts a missing phone for
+          // admin walk-ins. The extras ride as addons; the picked end
+          // rides as endTime.
           var body = { view: "bookings", action: "walk-in", service: d.service, format: d.format, type: d.type,
             date: mcalFlow.date, time: mcalFlow.time, name: d.name.trim(), phone: d.phone.trim(),
-            email: d.email.trim(), giftCode: d.gift.trim(), referredBy: d.ref.trim(), payment: d.pay, overrideGap: !!d.override };
+            email: d.email.trim(), giftCode: d.gift.trim(), referredBy: d.ref.trim(), payment: d.pay, overrideGap: !!d.override,
+            addons: (d.services || []).filter(Boolean), endTime: d.end || "" };
           if (!body.name) return flowErr("Please add the client's name.");
-          if (!body.phone) return flowErr("Please add the client's phone.");
           if (body.service === "consultation" && body.format !== "in-person" && (!body.email || body.email.indexOf("@") < 1)) return flowErr("Add the client's email — the video link goes there.");
           if (!body.time) return flowErr("Pick a free time for the appointment.");
           postAdmin(body)
             .then(function(res){
               if (!res.ok){ flowErr(res.j.error || "Could not book."); return; }
               var b = res.j.booking;
-              showFlowDone("Booked — " + b.serviceName, fmtDate(b.date) + " at " + b.time + " · " + (b.guestName || b.name) + " · Total " + money(b.amountCents));
+              showFlowDone("Booked — " + (b.serviceLabel || b.serviceName), fmtDate(b.date) + " at " + b.time + " · " + (b.guestName || b.name) + " · Total " + money(b.amountCents));
               loadCal(); loadPayments(); loadWeek(); refreshMonthSoon();
             })
             .catch(function(){ flowErr("Could not reach the booking service — check your connection."); });
@@ -4048,10 +4240,18 @@
           if (mcalFlow) mcalFlow.done = true;
           box.innerHTML = '<div class="book-step on" style="text-align:center;"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>'
             + '<p><button type="button" class="btn btn-book" id="mcalDoneMonth">Back to month</button> '
-            + (mcalFlow && mcalFlow.kind === "book" ? '<button type="button" class="btn btn-ghost" id="mcalDoneAgain">Book another</button>' : "") + '</p></div>';
+            + (mcalFlow && mcalFlow.kind === "book" ? '<button type="button" class="btn btn-ghost" id="mcalDoneAgain">Book another person</button>' : "") + '</p></div>';
           document.getElementById("mcalDoneMonth").addEventListener("click", function(){ showMonth(); });
           var again = document.getElementById("mcalDoneAgain");
-          if (again) again.addEventListener("click", function(){ var d = mcalFlow ? mcalFlow.date : todayKey(); showDay(d); });
+          // Book another person (Tony Dec 9, 2026): straight into a
+          // fresh booking flow on the same day, at the next free time —
+          // no trip back to the start.
+          if (again) again.addEventListener("click", function(){
+            var d = mcalFlow ? mcalFlow.date : todayKey();
+            showDay(d);
+            startBookFlow(d);
+            if (mcalFlow) mcalFlow.data.pickFirstTime = true;
+          });
         }
         // ---- calendar home init ----
         // Short labels + one colour each (Tony Dec 9, 2026): the full
@@ -4070,8 +4270,8 @@
           var htmlBottom = SHORTCUTS_BOTTOM.map(function(s){ return '<button type="button" class="btn btn-ghost ' + s[2] + '" data-goto="' + s[0] + '">' + s[1] + '</button>'; }).join("");
           var topEl = document.getElementById("mcalShortTop"); if (topEl) topEl.innerHTML = html;
           var botEl = document.getElementById("mcalShortBottom"); if (botEl) botEl.innerHTML = htmlBottom;
-          document.getElementById("mcalBookBtn").addEventListener("click", function(){ setBookMode("book"); });
-          document.getElementById("mcalBlockBtn").addEventListener("click", function(){ setBookMode("block"); });
+          document.getElementById("mcalBookBtn").addEventListener("click", function(){ modeButtonPressed("book"); });
+          document.getElementById("mcalBlockBtn").addEventListener("click", function(){ modeButtonPressed("block"); });
           document.getElementById("mcalPrev").addEventListener("click", function(){ mcalStepMonth(-1); });
           document.getElementById("mcalNext").addEventListener("click", function(){ mcalStepMonth(1); });
           document.getElementById("mcalTitle").addEventListener("click", function(){ var n = new Date(); loadMonthData(n.getFullYear(), n.getMonth()); });
@@ -4082,7 +4282,15 @@
             var go = ev.target.closest ? ev.target.closest("[data-goto]") : null;
             if (go){ goToSection(go.getAttribute("data-goto")); return; }
             var cell = ev.target.closest ? ev.target.closest("[data-mcal-date]") : null;
-            if (cell){ openMcalDay(cell.getAttribute("data-mcal-date")); return; }
+            if (cell){
+              var cdate = cell.getAttribute("data-mcal-date");
+              // Block mode: tapping a day opens the block flow for that
+              // day (Tony Dec 9, 2026) — the time window is picked
+              // right there in the flow's When step.
+              if (bookMode === "block"){ showDay(cdate); startBlockFlow(cdate); return; }
+              openMcalDay(cdate);
+              return;
+            }
             var chip = ev.target.closest ? ev.target.closest("[data-mcal-time]") : null;
             if (chip){ startBookFlow(mcalSelected, chip.getAttribute("data-mcal-time")); return; }
             var blk = ev.target.closest ? ev.target.closest("[data-mcal-blockday]") : null;

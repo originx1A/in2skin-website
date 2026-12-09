@@ -7,7 +7,7 @@
 // fully booked. Counts only — never client names or booking details.
 // At most 31 days per call.
 const { kvGet, configured } = require("../lib/kv");
-const { findService, parseDateLocal, dateKey, freeTimes, timesFor, dayIsFull, countActiveBookings, countsTowardCap } = require("../lib/schedule");
+const { findService, parseDateLocal, dateKey, freeTimes, timesFor, dayIsFull, countActiveBookings, countsTowardCap, ADDON_IDS } = require("../lib/schedule");
 const { studioForDate } = require("../lib/studio");
 
 module.exports = async (req, res) => {
@@ -16,6 +16,13 @@ module.exports = async (req, res) => {
     const svc = findService(service);
     if (!svc) return res.status(400).json({ error: "Unknown treatment." });
     const addonIds = addons ? String(addons).split(",").map((s) => s.trim()).filter(Boolean) : [];
+    // Multi-treatment (Tony Dec 9, 2026): a signed-in admin may ask for
+    // whole treatments as extras (the dashboard walk-in); the website
+    // stays on the four enhancements. One session check, only when the
+    // request actually asks for a full treatment as an extra.
+    const allowFull = addonIds.some((id) => !ADDON_IDS.includes(id))
+      ? !!(await require("../lib/auth").getSession(req))
+      : false;
     if (from || to) {
       const fromD = parseDateLocal(from);
       const toD = parseDateLocal(to);
@@ -42,7 +49,7 @@ module.exports = async (req, res) => {
           // online, so its free count is always zero.
           const full = countsTowardCap(svc.id) && dayIsFull(bookings, undefined, maxBookingsPerDay);
           dates[key] = {
-            regular: { free: full ? 0 : freeTimes(key, "regular", service, bookings, opts, addonIds).length, total: allRegular.length },
+            regular: { free: full ? 0 : freeTimes(key, "regular", service, bookings, opts, addonIds, allowFull).length, total: allRegular.length },
             after: { free: 0, total: allAfter.length },
           };
         }
@@ -78,7 +85,7 @@ module.exports = async (req, res) => {
       const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(date);
       const bookedCountAfter = countActiveBookings(bookingsAfter);
       const dayFullAfter = countsTowardCap(svc.id) && dayIsFull(bookingsAfter, undefined, maxBookingsPerDay);
-      return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks, overrideGap }, addonIds), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
+      return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks, overrideGap }, addonIds, allowFull), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
     }
     const all = timesFor(date, "regular", svc.id);
     if (!configured()) return res.status(200).json({ date, times: all, storageConfigured: false });
@@ -88,7 +95,7 @@ module.exports = async (req, res) => {
     const bookedCount = countActiveBookings(bookings);
     // A full day blocks every booking, consultations included (A4).
     const dayFull = countsTowardCap(svc.id) && dayIsFull(bookings, undefined, maxBookingsPerDay);
-    return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks, overrideGap }, addonIds), dayFull, bookedCount, storageConfigured: true });
+    return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks, overrideGap }, addonIds, allowFull), dayFull, bookedCount, storageConfigured: true });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message });
   }
