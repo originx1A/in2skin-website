@@ -447,7 +447,7 @@
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9638;</span> Calendar <span id="calModeLabel">— client bookings</span><span class="sec-dots" id="headDotsCalendar"></span></h2>
         <div class="info-row"><button type="button" class="info-btn" data-info-for="info-calendar" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
         <div class="info-box" id="info-calendar">
-          <p>All bookings and blocked time — pick a date range, or show all appointments.</p>
+          <p>All bookings and personal time — pick a date range, or show all appointments.</p>
           <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-calendar">Got it</button></p>
         </div>
         <p><button class="btn btn-book cal-view-btn" id="calViewRange" type="button" aria-pressed="true">Date range</button>
@@ -1763,7 +1763,7 @@
           return new Date(+p[0], +p[1]-1, +p[2], Math.floor(bk.startMin / 60), bk.startMin % 60).getTime();
         }
         function blockRow(bk, label){
-          return '<div class="after-item row-block"><div><strong>' + esc(label || "Blocked off") + '</strong> — ' + fmtDate(bk.date) + ' · ' + bk.startLabel + '–' + bk.endLabel + (bk.reason ? ' — ' + esc(bk.reason) : '') + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-blk-del="' + bk.id + '">Remove block</button></div></div>';
+          return '<div class="after-item row-block"><div><strong>' + esc(label || "Personal time") + '</strong> — ' + fmtDate(bk.date) + ' · ' + bk.startLabel + '–' + bk.endLabel + (bk.reason ? ' — ' + esc(bk.reason) : '') + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-blk-del="' + bk.id + '">Remove block</button></div></div>';
         }
         // One chronological list of calendar row HTML: bookings plus the
         // blocks that pass blockOk, soonest first.
@@ -2938,7 +2938,7 @@
               var rows = res.j.blocks.map(function(bk){
                 return '<div class="after-item"><div><strong>' + fmtDate(bk.date) + ' · ' + bk.startLabel + '–' + bk.endLabel + '</strong>' + (bk.reason ? ' — ' + bk.reason : '') + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-blk-del="' + bk.id + '">Remove block</button></div></div>';
               });
-              document.getElementById("blkList").innerHTML = rows.length ? rows.join("") : "<p style='color:var(--ink-soft);'>No blocked-off time — the studio is open every day on the regular schedule.</p>";
+              document.getElementById("blkList").innerHTML = rows.length ? rows.join("") : "<p style='color:var(--ink-soft);'>No personal time set — the studio is open every day on the regular schedule.</p>";
             })
             .catch(function(){ document.getElementById("gapMsg").textContent = "Could not load settings — check your connection."; });
         }
@@ -3074,7 +3074,7 @@
                 }
                 return;
               }
-              m.textContent = "Blocked off — no new bookings in that window.";
+              m.textContent = "Personal time — no new bookings in that window.";
               loadSettings(); loadCal(); refreshMonthSoon();
             })
             .catch(function(){ m.textContent = "Could not save — check your connection."; });
@@ -4023,9 +4023,9 @@
           // still go through, and the summary says which days didn't.
           var step = function(){
             if (i >= days.length){
-              var text = done ? "Blocked off " + done + (done === 1 ? " day" : " days") + "." : "";
+              var text = done ? "Personal time set for " + done + (done === 1 ? " day" : " days") + "." : "";
               if (failed.length) text += " Couldn't block " + failed.join(", ") + " — a booking is in the way there. Cancel it first, then block.";
-              showFlowDone("Blocked off", text || "Nothing was blocked off.");
+              showFlowDone("Personal time", text || "No personal time was set.");
               loadSettings(); loadCal(); refreshMonthSoon();
               return;
             }
