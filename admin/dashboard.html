@@ -1902,10 +1902,22 @@
           if (slot) slot.innerHTML = html;
         }
         function movePanel(b){
+          // Ends at (Tony Dec 9, 2026): prefilled with the booking's
+          // current end, so Sarah can stretch or shorten the visit
+          // without cancelling and re-booking. Left alone, the end
+          // slides with the start as before.
+          var mvEndNow = (function(){
+            var s = mcalTimeMin(b.time);
+            if (s == null) return "";
+            var e = s + mcalBookingMins(b);
+            return String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0");
+          })();
           return '<div class="act-panel"><h3 style="margin:0 0 6px;">Move — ' + b.serviceName + '</h3>'
             + '<label>New day</label><input type="date" id="mvDate" value="' + b.date + '">'
             + '<label>Hours</label><select id="mvType"><option value="regular"' + (b.type !== "after" ? " selected" : "") + '>Regular hours</option><option value="after"' + (b.type === "after" ? " selected" : "") + '>Private Hours (+$15)</option></select>'
             + '<label>New time</label><select id="mvTime"><option value="">Pick a day first</option></select>'
+            + '<label>Ends at</label><input type="time" id="mvEnd" value="' + mvEndNow + '">'
+            + '<p class="sub">Change this to stretch or shorten the appointment — the hour gap applies after the end.</p>'
             + '<p class="sub">Only free times are shown. Moving between Regular and Private Hours changes the total by $15.</p>'
             + '<p><button class="btn btn-book" type="button" data-mv-save="' + b.id + '">Save new time</button> <span id="mvMsg" style="color:#7A3B2E;"></span></p></div>';
         }
@@ -2019,6 +2031,10 @@
               };
               document.getElementById("mvDate").addEventListener("change", refresh);
               document.getElementById("mvType").addEventListener("change", refresh);
+              // Ends at (Tony Dec 9, 2026): only a changed end is sent —
+              // left alone, the end slides with the start as before.
+              var mvEndEl = document.getElementById("mvEnd");
+              if (mvEndEl) mvEndEl.addEventListener("change", function(){ mvEndEl.setAttribute("data-touched", "1"); });
               refresh();
             } else if (kind === "cancel"){ openPanel(b.id, cancelPanel(b)); }
             else if (kind === "email"){ openPanel(b.id, emailPanel(b)); }
@@ -2082,7 +2098,10 @@
             var nt = document.getElementById("mvTime").value;
             if (!nt){ m.textContent = "Pick a free time first."; return; }
             mvBtn.disabled = true;
-            postAdmin({ view:"bookings", action:"move", bookingId: mid, date: document.getElementById("mvDate").value, time: nt, type: document.getElementById("mvType").value })
+            var mvPayload = { view:"bookings", action:"move", bookingId: mid, date: document.getElementById("mvDate").value, time: nt, type: document.getElementById("mvType").value };
+            var mvEndEl2 = document.getElementById("mvEnd");
+            if (mvEndEl2 && mvEndEl2.value && mvEndEl2.getAttribute("data-touched")) mvPayload.endTime = mvEndEl2.value;
+            postAdmin(mvPayload)
               .then(function(res){
                 if (!res.ok){ m.textContent = res.j.error || "Could not move the booking."; mvBtn.disabled = false; return; }
                 msg.textContent = "Moved — the client was emailed the new time" + (res.j.emailed ? "." : " (the email could not be sent).");

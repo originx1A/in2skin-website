@@ -35,8 +35,10 @@
 //   → delete a booking for good (test bookings, unneeded ones). Removes the
 //     record + its day index; gift/voucher codes and referral credits are
 //     left alone (a cancelled booking already restored them).
-// POST /api/admin/data { view:"bookings", action:"move", bookingId, date, time, type }
+// POST /api/admin/data { view:"bookings", action:"move", bookingId, date, time, type, endTime? }
 //   → move a booking to a free slot (same slot rules as a new booking);
+//     endTime ("HH:MM", optional) stretches or shortens the appointment
+//     instead of sliding the end with the start.
 //     Regular ↔ Private Hours changes the total by $15 (balance due / overpaid).
 // POST /api/admin/data { view:"bookings", action:"walk-in", ...fields, payment }
 //   → Sarah books a client herself. payment: "cash" | "e-transfer" |
@@ -996,7 +998,7 @@ module.exports = async (req, res) => {
         const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(b.date);
         const oldWhen = booking.date + " " + booking.time;
         const { booking: updated, emailed } = await moveBooking(booking, {
-          date: b.date, time: b.time, type: b.type, bufferMins, blocks, maxBookingsPerDay,
+          date: b.date, time: b.time, type: b.type, bufferMins, blocks, maxBookingsPerDay, endTime: b.endTime,
         });
         await logAudit(session, "bookings.move", `${booking.serviceName} — ${oldWhen} → ${updated.date} ${updated.time}`);
         return res.status(200).json({ booking: publicBooking(updated), emailed });
