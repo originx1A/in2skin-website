@@ -34,13 +34,13 @@ module.exports = async (req, res) => {
           dates[key] = { regular: { free: allRegular.length, total: allRegular.length }, after: { free: allAfter.length, total: allAfter.length } };
         } else {
           const bookings = await listBookingsForDate(key);
-          const { bufferMins, blocks } = await studioForDate(key);
+          const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(key);
           const opts = { bufferMins, blocks };
           // Four appointments a day, whatever they are (Tony Nov 19) —
           // a full day shows no free slots. Consultations share the
           // cap with treatments (A4). After-hours is never bookable
           // online, so its free count is always zero.
-          const full = countsTowardCap(svc.id) && dayIsFull(bookings);
+          const full = countsTowardCap(svc.id) && dayIsFull(bookings, undefined, maxBookingsPerDay);
           dates[key] = {
             regular: { free: full ? 0 : freeTimes(key, "regular", service, bookings, opts, addonIds).length, total: allRegular.length },
             after: { free: 0, total: allAfter.length },
@@ -75,19 +75,19 @@ module.exports = async (req, res) => {
       if (!configured()) return res.status(200).json({ date, times: allAfter, storageConfigured: false });
       const { listBookingsForDate } = require("../lib/bookings");
       const bookingsAfter = await listBookingsForDate(date);
-      const { bufferMins, blocks } = await studioForDate(date);
+      const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(date);
       const bookedCountAfter = countActiveBookings(bookingsAfter);
-      const dayFullAfter = countsTowardCap(svc.id) && dayIsFull(bookingsAfter);
+      const dayFullAfter = countsTowardCap(svc.id) && dayIsFull(bookingsAfter, undefined, maxBookingsPerDay);
       return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks, overrideGap }, addonIds), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
     }
     const all = timesFor(date, "regular", svc.id);
     if (!configured()) return res.status(200).json({ date, times: all, storageConfigured: false });
     const { listBookingsForDate } = require("../lib/bookings");
     const bookings = await listBookingsForDate(date);
-    const { bufferMins, blocks } = await studioForDate(date);
+    const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(date);
     const bookedCount = countActiveBookings(bookings);
     // A full day blocks every booking, consultations included (A4).
-    const dayFull = countsTowardCap(svc.id) && dayIsFull(bookings);
+    const dayFull = countsTowardCap(svc.id) && dayIsFull(bookings, undefined, maxBookingsPerDay);
     return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks, overrideGap }, addonIds), dayFull, bookedCount, storageConfigured: true });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message });

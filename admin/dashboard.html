@@ -14,8 +14,8 @@
          which squeezed the action panel (move/cancel/pay/email) off the
          right edge on phones — Sarah couldn't see it at all. The panel
          sits below the row, full width, on every screen. */
-      #calList .after-item, #payList .after-item { display: block; }
-      #calList .act-slot { width: 100%; }
+      #calList .after-item, #payList .after-item, #mcalDayList .after-item { display: block; }
+      #calList .act-slot, #mcalDayList .act-slot { width: 100%; }
       .act-panel label { display: block; font-size: .9rem; margin: 8px 0 4px; }
       .act-panel input, .act-panel select, .act-panel textarea { font-family: inherit; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); width: 100%; box-sizing: border-box; }
       .gap-btn[aria-pressed="true"] { background: var(--sage-deep); color: #fff; }
@@ -71,7 +71,7 @@
          its symbol, so they never blur into one long scroll. The tints
          were strengthened Dec 7, 2026 (sand / blush / pale sage) so it
          is easy to see when scrolling has moved into the next section. */
-      .dash-sec { border:2px solid rgba(176,141,79,.45); border-radius:12px; padding:18px 16px; scroll-margin-top:150px; }
+      .dash-sec { border:2px solid rgba(176,141,79,.45); border-radius:12px; padding:18px 16px; scroll-margin-top:100px; }
       main > section:nth-of-type(3n+1) { background:var(--sand); }
       main > section:nth-of-type(3n+2) { background:var(--blush); }
       main > section:nth-of-type(3n) { background:var(--sage-soft); }
@@ -129,6 +129,75 @@
       .info-box p { margin:0 0 8px; }
       .info-box p:last-child { margin-bottom:0; }
       .info-close { font-size:.85rem; padding:6px 12px; min-height:0; }
+      /* Slim control bar (Tony Dec 9, 2026): a small bar at the top
+         holding just the essentials — back to the beginning, a tiny
+         jump-to select, log out. The calendar carries most of the
+         navigation; this bar is only the slim backup. It is 42px tall
+         and REPLACES the old site header on this page — the header is
+         hidden here (dashboard only, the public site keeps its header),
+         so there is one logout, not two. The sticky nav docks directly
+         below the bar; section landings clear bar + nav (100px). */
+      #slimBar { position:sticky; top:0; z-index:70; display:flex; gap:8px; align-items:center; height:42px; box-sizing:border-box; background:var(--paper); border-bottom:1px solid var(--line); padding:6px 12px; }
+      #slimBar .slim-btn { font-family:inherit; font-size:.85rem; font-weight:700; padding:5px 10px; min-height:30px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); cursor:pointer; white-space:nowrap; }
+      #slimBar .slim-btn:active { background:var(--cream); }
+      #jumpSel { flex:1; min-width:0; font-family:inherit; font-size:.85rem; padding:5px 8px; min-height:30px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); }
+      header.site { display:none; }
+      .dash-nav { top:42px; }
+      /* Attention dots pulse + empty circles (Tony Dec 9, 2026): a
+         dot with something waiting pulses in its colour; a dot with
+         nothing waiting stays visible as an empty circle outline, so
+         Sarah always knows where the dots live. Same positions,
+         same dots. */
+      .dot-green { --pulse:rgba(46,125,50,.45); }
+      .dot-blue { --pulse:rgba(21,101,192,.45); }
+      .dot-amber { --pulse:rgba(180,83,9,.45); }
+      .dot:not(.dot-empty) { animation:dot-pulse 1.8s ease-in-out infinite; }
+      @keyframes dot-pulse { 0%,100%{ box-shadow:0 0 0 0 var(--pulse); } 50%{ box-shadow:0 0 0 5px transparent; } }
+      .dot-empty { background:transparent !important; color:transparent; border:1.5px solid; width:18px; min-width:18px; padding:0; }
+      .dot-green.dot-empty { border-color:#2E7D32; }
+      .dot-blue.dot-empty { border-color:#1565C0; }
+      .dot-amber.dot-empty { border-color:#B45309; }
+      /* Month-grid calendar home (Tony Dec 9, 2026): the calendar is
+         the main control panel, on top of the dashboard below. The
+         whole month fits on one phone screen — no scrolling inside
+         the calendar. Gold = bookings (count), bright green = blocked
+         time, FULL = the day's booking cap reached. */
+      html { scroll-snap-type:y proximity; }
+      #sec-calhome { scroll-snap-align:start; scroll-margin-top:100px; border:2px solid rgba(176,141,79,.45); border-radius:12px; padding:14px 12px; background:var(--paper); margin-top:16px; }
+      #sec-calhome.mode-book { background:var(--cream); border-color:var(--gold); }
+      #sec-calhome.mode-block { background:#E2F4E8; border-color:#16A34A; }
+      #sec-calhome.mode-block h2 { color:#15803D; }
+      #briefBox { border:2px solid var(--gold); border-radius:10px; padding:10px 12px; background:var(--paper); margin-bottom:10px; }
+      #briefBox .brief-next { color:var(--ink-soft); font-size:.9rem; }
+      .mcal-short { display:flex; gap:4px; margin:8px 0; }
+      .mcal-short .btn { flex:1 1 0; min-width:0; white-space:nowrap; font-size:.78rem; padding:7px 4px; min-height:0; letter-spacing:0; }
+      .mcal-nav { display:flex; gap:8px; align-items:center; margin:4px 0 6px; }
+      .mcal-nav button { font-family:inherit; font-size:1rem; font-weight:700; padding:6px 12px; min-height:0; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); cursor:pointer; }
+      #mcalTitle { flex:1; }
+      .mcal-week { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; font-size:.75rem; font-weight:700; color:var(--ink-soft); text-align:center; margin-bottom:4px; }
+      .mcal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+      .mcal-day { position:relative; font-family:inherit; min-height:46px; padding:4px 2px 3px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); cursor:pointer; text-align:center; }
+      .mcal-day .dnum { display:block; font-size:.95rem; font-weight:700; line-height:1.1; }
+      .mcal-day .dmark { display:block; font-size:.68rem; font-weight:700; line-height:1.2; min-height:1em; }
+      .mcal-day .dmark.book { color:var(--gold); }
+      .mcal-day .dmark.block { color:#16A34A; }
+      .mcal-day .dmark.full { color:#7A3B2E; }
+      .mcal-day.dim { opacity:.45; }
+      .mcal-day.sun { background:var(--sage-soft); }
+      .mcal-day.today { outline:2px solid var(--gold); outline-offset:1px; }
+      .mcal-day.sel { border-color:var(--gold); box-shadow:0 0 0 2px var(--gold); }
+      .mcal-day.has-book { border-left:4px solid var(--gold); }
+      .mcal-day.has-block { border-right:4px solid #16A34A; }
+      .mcal-day.is-full { background:var(--cream); }
+      .time-chip { font-family:inherit; font-size:.85rem; font-weight:700; padding:6px 10px; min-height:0; border:1.5px solid var(--gold); border-radius:20px; background:var(--paper); color:var(--ink); cursor:pointer; }
+      .time-chip:active { background:var(--gold); color:#fff; }
+      .flow-step { font-size:.85rem; color:var(--ink-soft); }
+      .flow-nav { display:flex; gap:8px; margin-top:14px; }
+      .flow-nav .btn { flex:1; }
+      @media (max-width:640px){
+        #sec-calhome { padding:12px 10px; }
+        .mcal-day { min-height:42px; }
+      }
       @media print {
         body * { visibility: hidden; }
         #reportPrint, #reportPrint * { visibility: visible; }
@@ -137,6 +206,27 @@
     </style>
   </head>
   <body>
+    <div id="slimBar" role="navigation" aria-label="Quick controls">
+      <button type="button" class="slim-btn" id="slimHome">⌂ Home</button>
+      <select id="jumpSel" aria-label="Jump to a section">
+        <option value="">Jump to…</option>
+        <option value="sec-calhome">Calendar</option>
+        <option value="sec-booktime">Book time</option>
+        <option value="sec-payments">Payments</option>
+        <option value="sec-settings">Settings</option>
+        <option value="sec-calendar">Calendar list</option>
+        <option value="sec-consult-requests">Consultation requests</option>
+        <option value="sec-reports">Reports</option>
+        <option value="sec-backup">Backup</option>
+        <option value="sec-referrals">Referrals</option>
+        <option value="sec-gifts">Gifts</option>
+        <option value="sec-calls">Calls</option>
+        <option value="sec-messages">Messages</option>
+        <option value="sec-activity">Activity</option>
+        <option value="sec-spot">Pay on the spot</option>
+      </select>
+      <button type="button" class="slim-btn" id="slimLogout">Log out</button>
+    </div>
     <header class="site">
       <div class="wrap header-in">
         <a class="brand" href="/" aria-label="In2Skin — home"><span class="brand-text"><span class="wordmark">In2Skin</span><span class="tagline">Aesthetics · Bolton</span></span></a>
@@ -144,6 +234,35 @@
       </div>
     </header>
     <main class="wrap" style="max-width:860px; padding:32px 20px 80px;">
+      <!-- Month-grid calendar home (Tony Dec 9, 2026): the calendar is
+           the main control panel, on top of the dashboard below. The
+           dashboard underneath stays exactly as it is — the backup. -->
+      <section id="sec-calhome" class="mode-book" aria-label="Calendar">
+        <div id="briefBox" aria-live="polite"><p style="margin:0; color:var(--ink-soft);">Loading today…</p></div>
+        <div class="mcal-short" id="mcalShortTop" role="navigation" aria-label="Shortcuts"></div>
+        <div class="mode-toggle" role="group" aria-label="Book time">
+          <button type="button" class="mode-btn mode-book" id="mcalBookBtn" aria-pressed="true">Book<span class="mode-sub">A client is coming in</span></button>
+          <button type="button" class="mode-btn mode-block" id="mcalBlockBtn" aria-pressed="false">Block off<span class="mode-sub">Studio closed</span></button>
+        </div>
+        <div id="mcalView">
+          <div class="mcal-nav">
+            <button type="button" id="mcalPrev" aria-label="Previous month">‹</button>
+            <button type="button" id="mcalTitle">Loading…</button>
+            <button type="button" id="mcalNext" aria-label="Next month">›</button>
+          </div>
+          <div class="mcal-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="mcal-grid" id="mcalGrid" role="grid" aria-label="Month calendar"></div>
+        </div>
+        <div id="mcalDay" hidden>
+          <p style="margin:0 0 8px;"><button type="button" class="btn btn-ghost" id="mcalBack">‹ Back to month</button></p>
+          <h3 id="mcalDayTitle" style="font-size:1.2rem; margin:0 0 8px;"></h3>
+          <p id="mcalDayMsg" style="color:#7A3B2E; min-height:1.2em;"></p>
+          <div id="mcalDayList"></div>
+          <div id="mcalChips"></div>
+          <div id="mcalFlow" hidden></div>
+        </div>
+        <div class="mcal-short" id="mcalShortBottom" role="navigation" aria-label="Shortcuts"></div>
+      </section>
       <h1 style="font-family:'Cormorant Garamond',serif; font-size:2rem; margin-bottom:4px;">Studio dashboard</h1>
       <p class="sub" id="dashSub">Signed in — loading today…</p>
       <div id="dashMsg" style="min-height:1.4em; color:#7A3B2E; margin-bottom:10px;"></div>
@@ -269,6 +388,15 @@
           <button class="btn btn-ghost gap-btn" type="button" data-gap="90">90 min</button>
           <button class="btn btn-ghost gap-btn" type="button" data-gap="120">120 min</button>
         </span> <span id="gapMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
+        <h3 style="font-size:1.1rem; margin:18px 0 8px;">Bookings per day</h3>
+        <p class="sub">Four to start — change it any time. A day with this many bookings is full and offers no more times.</p>
+        <p><span id="maxDayBtns">
+          <button class="btn btn-ghost gap-btn maxday-btn" type="button" data-maxday="3">3 a day</button>
+          <button class="btn btn-ghost gap-btn maxday-btn" type="button" data-maxday="4">4 a day</button>
+          <button class="btn btn-ghost gap-btn maxday-btn" type="button" data-maxday="5">5 a day</button>
+          <button class="btn btn-ghost gap-btn maxday-btn" type="button" data-maxday="6">6 a day</button>
+        </span> <span id="maxDayMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
+
         <h3 style="font-size:1.1rem; margin:22px 0 8px;">Video consult links — Google connection</h3>
         <p style="margin-top:12px;"><button class="btn btn-book" id="googleConnectBtn" type="button">Connect Google</button> <button class="btn btn-ghost" id="googleDisconnectBtn" type="button" style="display:none;">Disconnect Google</button> <span id="googleConnectMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
         <p style="margin-top:12px;"><button class="btn btn-ghost" id="googleMeetTestBtn" type="button">Test Meet link</button> <button class="btn btn-ghost" id="googleMeetTestDeleteBtn" type="button" style="display:none;">Delete test link</button> <span id="googleMeetTestMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
@@ -1387,8 +1515,12 @@
         function bookingNeedsOutcome(b){
           return (b.status === "paid" || b.status === "deposit-paid" || b.status === "consultation" || b.status === "unpaid") && isPastBooking(b);
         }
+        // Dots pulse + empty circles (Tony Dec 9, 2026): a dot with
+        // something waiting pulses in its colour; a dot with nothing
+        // waiting stays visible as an empty circle outline, so Sarah
+        // always knows where the dots live. Same positions, same dots.
         function dotHtml(kind, count, label){
-          if (!count) return "";
+          if (!count) return '<span class="dot dot-' + kind + ' dot-empty" title="No ' + label + '"></span>';
           return '<span class="dot dot-' + kind + '" title="' + count + ' ' + label + '">' + count + '</span>';
         }
         function setDots(id, html){
@@ -1414,11 +1546,13 @@
           return notSeen + Math.max(0, (sectionDots.serverNew || 0) - inCal);
         }
         function renderSectionDots(){
+          // The calendar dots always render — empty circles when
+          // nothing is waiting (Tony Dec 9, 2026).
           var cal = "";
           var blue = blueDotCount();
-          if (blue > 0) cal += dotHtml("blue", blue, "new bookings");
+          cal += dotHtml("blue", blue, "new bookings");
           var amberCal = (sectionDots.finishDue || 0) + (sectionDots.needsOutcome || 0);
-          if (amberCal > 0) cal += dotHtml("amber", amberCal, "need attention");
+          cal += dotHtml("amber", amberCal, "need attention");
           setDots("navDotsCalendar", cal);
           setDots("headDotsCalendar", cal);
           setDots("navDotsMessages", dotHtml("green", sectionDots.unread, "unread messages"));
@@ -1475,6 +1609,15 @@
         function goToSection(id){
           var sec = openSection(id);
           if (!sec) return null;
+          // Close the Talk panel on a jump (Tony Dec 9, 2026): the panel
+          // lives inside the sticky nav, so leaving it open would hide
+          // the section heading under the tall nav — the re-asserts land
+          // the section at 100px, which only clears the collapsed nav.
+          // The nav panel already closes the same way when its item is
+          // picked. Recognition keeps running if it was listening; only
+          // the panel hides.
+          var tp = document.getElementById("talkPanel");
+          if (tp) tp.hidden = true;
           // Land exactly on the section top, and stay there (Tony
           // Dec 9, 2026): a smooth scrollIntoView goes stale if
           // anything above the section changes height while it
@@ -1500,7 +1643,7 @@
             if (cancelled || token !== jumpToken) return;
             tries++;
             var r = sec.getBoundingClientRect();
-            if (Math.abs(r.top - 150) > 2) sec.scrollIntoView({ behavior: "instant", block: "start" });
+            if (Math.abs(r.top - 100) > 2) sec.scrollIntoView({ behavior: "instant", block: "start" });
             if (tries < 3) setTimeout(reassert, 300);
             else { window.removeEventListener("wheel", cancel); window.removeEventListener("touchmove", cancel); }
           };
@@ -1652,6 +1795,7 @@
             document.getElementById("calList").innerHTML = (head + html) || "<p style='color:var(--ink-soft);'>No upcoming appointments.</p>";
             scrollToNextHighlight();
             renderSectionDots();
+            refreshMonthSoon();
           };
           if (cached){ fetchCalBlocks().then(function(){ render(cached.list || [], cached.meetLink || null); }); return; }
           Promise.all([fetchUpcomingWide(), fetchCalBlocks()]).then(function(parts){ render(parts[0].list, parts[0].meetLink); })
@@ -1666,7 +1810,7 @@
           // The highlight is cleared either way so later loads don't
           // keep jumping.
           if (Date.now() - lastNavJumpAt < 1500){ nextHighlightId = null; return; }
-          var slot = document.querySelector('[data-slot="' + nextHighlightId + '"]');
+          var slot = visibleSlot(nextHighlightId);
           var row = slot ? slot.closest(".after-item") : null;
           if (row) row.scrollIntoView();
           nextHighlightId = null;
@@ -1698,14 +1842,22 @@
               scrollToNextHighlight();
               sectionDots.needsOutcome = res.j.bookings.filter(function(b){ return bookingNeedsOutcome(b); }).length;
               renderSectionDots();
+              refreshMonthSoon();
             })
             .catch(function(){ msg.textContent = "Could not load bookings — check your connection."; });
         }
         function closePanels(){ document.querySelectorAll(".act-slot").forEach(function(s){ s.innerHTML = ""; }); }
+        // A booking can be shown twice (month-grid day view AND the
+        // backup calendar list) — open the panel on the visible one.
+        function visibleSlot(id){
+          var slots = document.querySelectorAll('[data-slot="' + id + '"]');
+          for (var i = 0; i < slots.length; i++){ if (slots[i].offsetParent !== null) return slots[i]; }
+          return slots[0] || null;
+        }
         function openPanel(id, html){
           closePanels();
           hideDeleteProof(); // a new action dismisses the old delete proof
-          var slot = document.querySelector('[data-slot="' + id + '"]');
+          var slot = visibleSlot(id);
           if (slot) slot.innerHTML = html;
         }
         function movePanel(b){
@@ -1793,7 +1945,11 @@
         document.getElementById("delProof").addEventListener("click", function(ev){
           if (ev.target.closest("[data-del-proof-dismiss]")) hideDeleteProof();
         });
-        document.getElementById("calList").addEventListener("click", function(ev){
+        // Calendar row actions (Tony Dec 9, 2026): the same handler
+        // serves the old calendar list AND the month-grid day view, so
+        // a booking can be moved, cancelled, paid, emailed or deleted
+        // from either place — one set of facts, one set of buttons.
+        function onCalRowClick(ev){
           var outBtn = ev.target.closest("[data-outcome]");
           if (outBtn){
             var action = outBtn.getAttribute("data-outcome");
@@ -1975,7 +2131,8 @@
               .catch(function(){ document.getElementById("pyLinkMsg").textContent = "Could not create the link — check your connection."; pyLink.disabled = false; });
             return;
           }
-        });
+        }
+        document.getElementById("calList").addEventListener("click", onCalRowClick);
         loadCal();
 
         // ---- video consultation requests ----
@@ -2716,6 +2873,10 @@
             .then(function(res){
               if (!res.ok){ document.getElementById("gapMsg").textContent = res.j.error || "Could not load settings."; return; }
               gapCurrent = res.j.bufferMins;
+              maxPerDay = (typeof res.j.maxBookingsPerDay === "number" && res.j.maxBookingsPerDay > 0) ? res.j.maxBookingsPerDay : 4;
+              document.querySelectorAll(".maxday-btn[data-maxday]").forEach(function(btn){
+                btn.setAttribute("aria-pressed", String(+btn.getAttribute("data-maxday") === maxPerDay));
+              });
               // Keep the calendar's block cache warm (same data as #blkList).
               calBlocks = Array.isArray(res.j.blocks) ? res.j.blocks : [];
               var meetInput = document.getElementById("meetLink");
@@ -2832,6 +2993,21 @@
             })
             .catch(function(){ document.getElementById("gapMsg").textContent = "Could not save — check your connection."; });
         });
+        document.getElementById("maxDayBtns").addEventListener("click", function(ev){
+          var btn = ev.target.closest(".maxday-btn");
+          if (!btn) return;
+          var n = +btn.getAttribute("data-maxday");
+          fetch("/api/admin/data", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ view:"settings", action:"max-bookings", maxBookingsPerDay: n }) })
+            .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+            .then(function(res){
+              if (!res.ok){ document.getElementById("maxDayMsg").textContent = res.j.error || "Could not save."; return; }
+              maxPerDay = res.j.maxBookingsPerDay;
+              document.querySelectorAll(".maxday-btn[data-maxday]").forEach(function(x){ x.setAttribute("aria-pressed", String(+x.getAttribute("data-maxday") === maxPerDay)); });
+              document.getElementById("maxDayMsg").textContent = "Saved — " + maxPerDay + " bookings a day.";
+              refreshMonthSoon();
+            })
+            .catch(function(){ document.getElementById("maxDayMsg").textContent = "Could not save — check your connection."; });
+        });
         document.getElementById("blkDate").value = todayKey();
         document.getElementById("blkAllDay").addEventListener("change", function(){
           var allDay = this.checked;
@@ -2864,7 +3040,7 @@
                 return;
               }
               m.textContent = "Blocked off — no new bookings in that window.";
-              loadSettings(); loadCal();
+              loadSettings(); loadCal(); refreshMonthSoon();
             })
             .catch(function(){ m.textContent = "Could not save — check your connection."; });
         });
@@ -2875,14 +3051,16 @@
             body: JSON.stringify({ view:"settings", action:"block-remove", id: btn.getAttribute("data-blk-del") }) })
             .then(function(){ loadSettings(); loadCal(); });
         });
-        // Same remove-block button, on the calendar's block rows.
-        document.getElementById("calList").addEventListener("click", function(ev){
+        // Same remove-block button, on the calendar's block rows — and
+        // on the month-grid day view (attached in the calendar init).
+        function onCalBlkDelClick(ev){
           var btn = ev.target.closest("[data-blk-del]");
           if (!btn) return;
           fetch("/api/admin/data", { method:"POST", headers:{ "Content-Type":"application/json" },
             body: JSON.stringify({ view:"settings", action:"block-remove", id: btn.getAttribute("data-blk-del") }) })
-            .then(function(){ loadSettings(); loadCal(); });
-        });
+            .then(function(){ loadSettings(); loadCal(); refreshMonthSoon(); });
+        }
+        document.getElementById("calList").addEventListener("click", onCalBlkDelClick);
         loadSettings();
 
         // ---- book-time toggle (Tony Dec 9, 2026) ----
@@ -2897,10 +3075,14 @@
           bookMode = mode === "block" ? "block" : "book";
           var sec = document.getElementById("sec-booktime");
           var cal = document.getElementById("sec-calendar");
-          [sec, cal].forEach(function(s){ if (!s) return; s.classList.remove("mode-book", "mode-block"); s.classList.add("mode-" + bookMode); });
+          var home = document.getElementById("sec-calhome");
+          [sec, cal, home].forEach(function(s){ if (!s) return; s.classList.remove("mode-book", "mode-block"); s.classList.add("mode-" + bookMode); });
           var bb = document.getElementById("modeBookBtn"), gb = document.getElementById("modeBlockBtn");
           if (bb) bb.setAttribute("aria-pressed", String(bookMode === "book"));
           if (gb) gb.setAttribute("aria-pressed", String(bookMode === "block"));
+          var mb = document.getElementById("mcalBookBtn"), mg = document.getElementById("mcalBlockBtn");
+          if (mb) mb.setAttribute("aria-pressed", String(bookMode === "book"));
+          if (mg) mg.setAttribute("aria-pressed", String(bookMode === "block"));
           var title = document.getElementById("bookModeTitle"), sub = document.getElementById("bookModeSub");
           if (bookMode === "book"){
             if (title) title.textContent = "Book an appointment for a client";
@@ -2914,7 +3096,7 @@
           if (kp) kp.hidden = bookMode !== "block";
           var cl = document.getElementById("calModeLabel");
           if (cl) cl.textContent = bookMode === "book" ? "— client bookings" : "— my time off";
-          if (!skipReload) loadCal();
+          if (!skipReload){ loadCal(); refreshMonthSoon(); }
         }
         document.getElementById("modeBookBtn").addEventListener("click", function(){ openSection("sec-booktime"); setBookMode("book"); });
         document.getElementById("modeBlockBtn").addEventListener("click", function(){ openSection("sec-booktime"); setBookMode("block"); });
@@ -2995,7 +3177,7 @@
               out.innerHTML = '<div class="book-step on" style="text-align:center;"><h3>Booked — ' + b.serviceName + '</h3><p>' + fmtDate(b.date) + ' at ' + b.time + ' · ' + (b.guestName || b.name) + ' · Total ' + money(b.amountCents) + (b.amountCents === 0 ? ' · No charge' : b.status === "paid" ? ' · Paid' : b.status === "deposit-paid" ? ' · Deposit paid, ' + money(b.balanceDueCents || 0) + ' due at the visit' : b.status === "unpaid" ? ' · Pay at the visit' : b.status === "pending" ? ' · Card link sent' : '') + '</p>'
                 + (res.j.checkoutUrl ? '<p><a class="btn btn-book" href="' + res.j.checkoutUrl + '" target="_blank" rel="noopener">Open the card payment link →</a></p><p style="color:var(--ink-soft);">The link was also emailed to the client.</p>' : '')
                 + '</div>';
-              loadCal(); loadPayments(); loadWeek();
+              loadCal(); loadPayments(); loadWeek(); refreshMonthSoon();
             })
             .catch(function(){ err.textContent = "Could not reach the booking service — check your connection."; });
         });
@@ -3123,6 +3305,601 @@
             })
             .catch(function(){ m.textContent = "Could not send the monthly backup — check your connection."; btn.disabled = false; });
         });
+        // ---- month-grid calendar home (Tony Dec 9, 2026) ----
+        // The calendar is the main control panel, on top of the
+        // dashboard below (which stays exactly as it is — the backup).
+        // One set of facts: the grid, the day view and the brief all
+        // read the same bookings + blocks the old calendar list uses
+        // (same /api/admin/bookings and /api/admin/data endpoints).
+        // Dots pulse + empty circles (Tony Dec 9, 2026): the filled
+        // dots pulse in their colour; an empty circle outline stays
+        // visible where nothing is waiting.
+        var mcalYear = null, mcalMonth = null; // viewed month (0-based)
+        var mcalData = {}; // dateStr -> { bookings: [], blocks: [] }
+        var mcalSelected = null; // dateStr open in the day view
+        var mcalFlow = null; // active guided flow, or null
+        var mcalTimer = null; // refresh debounce
+        var mcalForce = false; // next refresh closes open action panels first
+        var maxPerDay = 4; // bookings per day — the studio's setting (Settings section), four to start
+        var mcalCatalog = null; // { services, combos } for the guided flow
+        var mcalDefaultService = null; // first catalog service (free-time chips, daily brief)
+        var mcalMeetLink = null; // video join link, from the bookings fetch
+        var mcalFreeToday = null; // free times today, for the daily brief
+
+        function mcalPad(n){ return String(n).padStart(2, "0"); }
+        function mcalKey(y, m, d){ return y + "-" + mcalPad(m + 1) + "-" + mcalPad(d); }
+        function mcalParse(dateStr){
+          var p = (dateStr || "").split("-");
+          return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null;
+        }
+        function mcalIsSunday(dateStr){ var d = mcalParse(dateStr); return d ? d.getDay() === 0 : false; }
+        // Active bookings for the cap, same rule as the server
+        // (countActiveBookings): cancelled never counts; a pending
+        // booking whose 30-minute hold has expired has released its slot.
+        function mcalActiveCount(list){
+          var now = Date.now();
+          return (list || []).filter(function(b){
+            if (!b || b.status === "cancelled") return false;
+            if (b.status === "pending" && b.createdAt && now - new Date(b.createdAt).getTime() > 30 * 60 * 1000) return false;
+            return true;
+          }).length;
+        }
+        function mcalMonthRange(y, m){
+          var lastDay = new Date(y, m + 1, 0).getDate();
+          return { from: mcalKey(y, m, 1), to: mcalKey(y, m, lastDay) };
+        }
+        function mcalMonthName(y, m){
+          return new Date(y, m, 1).toLocaleDateString("en-CA", { month: "long", year: "numeric" });
+        }
+        function refreshMonthSoon(force){
+          if (force) mcalForce = true;
+          if (mcalTimer) return;
+          mcalTimer = setTimeout(function(){
+            mcalTimer = null;
+            if (mcalYear != null){
+              var forceNow = mcalForce; mcalForce = false;
+              if (forceNow) closePanels();
+              loadMonthData(mcalYear, mcalMonth, true);
+            }
+          }, 900);
+        }
+        function loadMonthData(y, m, silent){
+          mcalYear = y; mcalMonth = m;
+          var range = mcalMonthRange(y, m);
+          var title = document.getElementById("mcalTitle");
+          if (title) title.textContent = mcalMonthName(y, m);
+          return Promise.all([
+            fetch("/api/admin/bookings?from=" + range.from + "&to=" + range.to)
+              .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+              .catch(function(){ return { ok:false, j:{} }; }),
+            fetchCalBlocks()
+          ]).then(function(parts){
+            var res = parts[0];
+            mcalData = {};
+            if (res.ok){
+              (res.j.bookings || []).forEach(function(b){
+                if (!mcalData[b.date]) mcalData[b.date] = { bookings: [], blocks: [] };
+                mcalData[b.date].bookings.push(b);
+                calBookings[b.id] = b;
+              });
+              if (res.j.meetLink) mcalMeetLink = res.j.meetLink;
+            }
+            (calBlocks || []).forEach(function(bk){
+              if (!mcalData[bk.date]) mcalData[bk.date] = { bookings: [], blocks: [] };
+              mcalData[bk.date].blocks.push(bk);
+            });
+            renderMonthGrid();
+            renderBrief();
+            // Re-render the open day view, but never wipe a guided
+            // flow or an open action panel mid-edit.
+            if (mcalSelected && !mcalFlow && !document.querySelector(".act-slot:not(:empty)")) renderDayView(mcalSelected);
+            if (mcalSelected === todayKey()) loadBriefFree();
+          });
+        }
+        function renderMonthGrid(){
+          var grid = document.getElementById("mcalGrid");
+          if (!grid || mcalYear == null) return;
+          var today = todayKey();
+          var firstDow = (new Date(mcalYear, mcalMonth, 1).getDay() + 6) % 7; // Monday-start
+          var daysIn = new Date(mcalYear, mcalMonth + 1, 0).getDate();
+          var prevDays = new Date(mcalYear, mcalMonth, 0).getDate();
+          var html = "";
+          for (var i = 0; i < 42; i++){
+            var dayNum, dateStr, dim = false;
+            if (i < firstDow){
+              dayNum = prevDays - firstDow + 1 + i;
+              var pm = mcalMonth === 0 ? 11 : mcalMonth - 1, py = mcalMonth === 0 ? mcalYear - 1 : mcalYear;
+              dateStr = mcalKey(py, pm, dayNum); dim = true;
+            } else if (i >= firstDow + daysIn){
+              dayNum = i - firstDow - daysIn + 1;
+              var nm = mcalMonth === 11 ? 0 : mcalMonth + 1, ny = mcalMonth === 11 ? mcalYear + 1 : mcalYear;
+              dateStr = mcalKey(ny, nm, dayNum); dim = true;
+            } else {
+              dayNum = i - firstDow + 1;
+              dateStr = mcalKey(mcalYear, mcalMonth, dayNum);
+            }
+            var d = mcalData[dateStr] || { bookings: [], blocks: [] };
+            var active = mcalActiveCount(d.bookings);
+            var hasBook = d.bookings.some(function(b){ return UPCOMING_STATUSES.indexOf(b.status) >= 0; });
+            var hasBlock = d.blocks.length > 0;
+            var full = active >= maxPerDay;
+            var sunday = mcalIsSunday(dateStr);
+            var cls = "mcal-day" + (dim ? " dim" : "") + (dateStr === today ? " today" : "") + (dateStr === mcalSelected ? " sel" : "") + (sunday ? " sun" : "") + (hasBook ? " has-book" : "") + (hasBlock ? " has-block" : "") + (full ? " is-full" : "");
+            var mark;
+            if (full) mark = '<span class="dmark full">FULL</span>';
+            else if (hasBook) mark = '<span class="dmark book">' + active + (active === 1 ? " booking" : " bookings") + '</span>';
+            else if (hasBlock) mark = '<span class="dmark block">Blocked</span>';
+            else if (sunday) mark = '<span class="dmark">Closed</span>';
+            else mark = '<span class="dmark">&nbsp;</span>';
+            var label = fmtDate(dateStr) + (full ? ", full" : hasBook ? ", " + active + " bookings" : hasBlock ? ", blocked off" : sunday ? ", closed" : "");
+            html += '<button type="button" role="gridcell" class="' + cls + '" data-mcal-date="' + dateStr + '" aria-label="' + esc(label) + '"><span class="dnum">' + dayNum + '</span>' + mark + '</button>';
+          }
+          grid.innerHTML = html;
+        }
+        function loadBriefFree(){
+          if (!mcalDefaultService) return;
+          var today = todayKey();
+          fetch("/api/availability?date=" + today + "&service=" + encodeURIComponent(mcalDefaultService) + "&type=regular")
+            .then(function(r){ return r.json(); })
+            .then(function(j){ mcalFreeToday = Array.isArray(j.times) ? j.times.length : null; renderBrief(); })
+            .catch(function(){});
+        }
+        function renderBrief(){
+          var box = document.getElementById("briefBox");
+          if (!box) return;
+          var today = todayKey();
+          var d = mcalData[today] || { bookings: [], blocks: [] };
+          // All of today's bookings count — morning ones that are done
+          // still happened today, so the brief must agree with the grid
+          // (the brief is today at a glance). "Next" is the next one
+          // still to come.
+          var todays = d.bookings.filter(function(b){ return UPCOMING_STATUSES.indexOf(b.status) >= 0; });
+          todays.sort(function(a, b){ return bookingWhen(a) - bookingWhen(b); });
+          var blocks = d.blocks;
+          if (!todays.length && !blocks.length){
+            box.innerHTML = "<strong>Today — " + fmtDate(today) + ":</strong> Nothing today — no bookings, nothing blocked off.";
+            return;
+          }
+          var next = null;
+          for (var i = 0; i < todays.length; i++){ if (!isPastBooking(todays[i])){ next = todays[i]; break; } }
+          var html = "<strong>Today — " + fmtDate(today) + ":</strong> " + todays.length + (todays.length === 1 ? " booking" : " bookings");
+          if (blocks.length) html += " · " + blocks.length + (blocks.length === 1 ? " block" : " blocks");
+          if (mcalFreeToday != null) html += " · " + mcalFreeToday + " free times";
+          if (next) html += '<br><span class="brief-next">Next: ' + next.time + ' — ' + esc(next.serviceName || next.service) + ' · ' + esc(next.guestName || next.name || "") + '</span>';
+          box.innerHTML = html;
+        }
+        function showDay(dateStr){
+          mcalSelected = dateStr;
+          mcalFlow = null;
+          document.getElementById("mcalView").hidden = true;
+          document.getElementById("mcalDay").hidden = false;
+          renderMonthGrid(); // update the selection outline
+          renderDayView(dateStr);
+        }
+        function showMonth(){
+          mcalSelected = null; mcalFlow = null;
+          document.getElementById("mcalDay").hidden = true;
+          document.getElementById("mcalView").hidden = false;
+          renderMonthGrid();
+        }
+        function openMcalDay(dateStr){
+          var p = dateStr.split("-");
+          var y = +p[0], m = +p[1] - 1;
+          if (y !== mcalYear || m !== mcalMonth){
+            loadMonthData(y, m).then(function(){ showDay(dateStr); });
+          } else showDay(dateStr);
+        }
+        function mcalStepMonth(d){
+          var m = mcalMonth + d, y = mcalYear;
+          if (m < 0){ m = 11; y--; }
+          if (m > 11){ m = 0; y++; }
+          showMonth();
+          loadMonthData(y, m);
+        }
+        function renderDayView(dateStr){
+          var list = document.getElementById("mcalDayList");
+          var chips = document.getElementById("mcalChips");
+          var flowBox = document.getElementById("mcalFlow");
+          if (!list) return;
+          // A guided flow owns the view until it finishes or is left.
+          if (mcalFlow){
+            list.style.display = "none";
+            if (chips) chips.style.display = "none";
+            flowBox.hidden = false;
+            if (!mcalFlow.done) renderFlow();
+            return;
+          }
+          list.style.display = "";
+          if (chips) chips.style.display = "";
+          flowBox.hidden = true;
+          var title = document.getElementById("mcalDayTitle");
+          if (title) title.textContent = fmtDate(dateStr) + (mcalIsSunday(dateStr) ? " — closed Sundays" : "");
+          var d = mcalData[dateStr] || { bookings: [], blocks: [] };
+          var rows = [];
+          d.bookings.slice().sort(function(a, b){ return bookingWhen(a) - bookingWhen(b); }).forEach(function(b){
+            calBookings[b.id] = b;
+            rows.push({ when: bookingWhen(b), html: bookingRow(b, mcalMeetLink) });
+          });
+          d.blocks.slice().sort(function(a, b){ return blockWhen(a) - blockWhen(b); }).forEach(function(bk){
+            rows.push({ when: blockWhen(bk), html: blockRow(bk) });
+          });
+          rows.sort(function(a, b){ return a.when - b.when; });
+          list.innerHTML = rows.length ? rows.map(function(r){ return r.html; }).join("") : "<p style='color:var(--ink-soft);'>Nothing on this day.</p>";
+          renderDayChips(dateStr);
+        }
+        function renderDayChips(dateStr){
+          var wrap = document.getElementById("mcalChips");
+          if (!wrap) return;
+          if (dateStr < todayKey()){
+            wrap.innerHTML = "<p style='color:var(--ink-soft);'>Past day — history only.</p>";
+            return;
+          }
+          if (bookMode === "block"){
+            wrap.innerHTML = '<p><button type="button" class="btn btn-book" data-mcal-blockday>Block off time this day</button></p>';
+            return;
+          }
+          if (mcalIsSunday(dateStr)){
+            wrap.innerHTML = "<p style='color:var(--ink-soft);'>Closed Sundays — no bookings.</p>";
+            return;
+          }
+          if (!mcalDefaultService){ wrap.innerHTML = ""; return; }
+          var active = mcalActiveCount((mcalData[dateStr] || { bookings: [] }).bookings);
+          if (active >= maxPerDay){
+            wrap.innerHTML = "<p style='color:var(--ink-soft);'>Full — " + maxPerDay + " bookings already. No more times today.</p>";
+            return;
+          }
+          wrap.innerHTML = "<p style='color:var(--ink-soft);'>Loading free times…</p>";
+          fetch("/api/availability?date=" + dateStr + "&service=" + encodeURIComponent(mcalDefaultService) + "&type=regular")
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+              var times = Array.isArray(j.times) ? j.times : [];
+              if (!times.length){ wrap.innerHTML = "<p style='color:var(--ink-soft);'>No free times that day.</p>"; return; }
+              wrap.innerHTML = "<p style='margin:10px 0 6px;'><strong>Free times — tap one to book it:</strong></p><p>" + times.map(function(t){ return '<button type="button" class="time-chip" data-mcal-time="' + t + '">' + t + '</button>'; }).join(" ") + "</p>";
+            })
+            .catch(function(){ wrap.innerHTML = "<p style='color:var(--ink-soft);'>Could not load free times.</p>"; });
+        }
+        // ---- guided step flow (Tony Dec 9, 2026) ----
+        // Booking and blocking use the SAME step flow: tap a time (or
+        // "Block off time this day"), fill in the next thing, move to
+        // the next, until done. It reuses the existing walk-in and
+        // block-off forms' POST bodies and validation — no parallel
+        // booking path, no new rules.
+        var FLOW_BOOK_STEPS = ["name", "treatment", "phone", "payment"];
+        var FLOW_BLOCK_STEPS = ["when", "reason"];
+        function flowSteps(){ return mcalFlow.kind === "block" ? FLOW_BLOCK_STEPS : FLOW_BOOK_STEPS; }
+        function startBookFlow(dateStr, time){
+          mcalFlow = { kind: "book", date: dateStr, time: time || "", step: 0, done: false,
+            data: { name: "", service: mcalDefaultService || "", type: "regular", format: "video", phone: "", email: "", gift: "", ref: "", pay: "cash", override: false } };
+          renderFlow();
+        }
+        function startBlockFlow(dateStr){
+          mcalFlow = { kind: "block", date: dateStr, step: 0, done: false,
+            data: { fromDate: dateStr, toDate: dateStr, from: "09:00", to: "17:30", allDay: false, reason: "" } };
+          renderFlow();
+        }
+        function flowTitle(){
+          var steps = flowSteps();
+          var names = mcalFlow.kind === "block"
+            ? { when: "When", reason: "Reason" }
+            : { name: "Client's name", treatment: "Treatment & time", phone: "Phone", payment: "Payment & extras" };
+          return "Step " + (mcalFlow.step + 1) + " of " + steps.length + " — " + names[steps[mcalFlow.step]];
+        }
+        function flowErr(text){
+          var el = document.getElementById("mcalFlowErr");
+          if (el) el.textContent = text;
+        }
+        // The treatment options come from the walk-in form's own
+        // select (same list, same order, same values) — one source.
+        function mcalServiceOptions(selectedId){
+          var wk = document.getElementById("wkService");
+          if (wk && wk.options.length){
+            var html = "";
+            for (var i = 0; i < wk.options.length; i++){
+              var o = wk.options[i];
+              html += '<option value="' + o.value + '"' + (o.value === selectedId ? " selected" : "") + '>' + esc(o.textContent) + '</option>';
+            }
+            return html;
+          }
+          return '<option value="">Loading treatments…</option>';
+        }
+        function renderFlow(){
+          var box = document.getElementById("mcalFlow");
+          if (!box || !mcalFlow || mcalFlow.done) return;
+          var list = document.getElementById("mcalDayList");
+          var chips = document.getElementById("mcalChips");
+          if (list) list.style.display = "none";
+          if (chips) chips.style.display = "none";
+          box.hidden = false;
+          var steps = flowSteps();
+          var step = steps[mcalFlow.step];
+          var d = mcalFlow.data;
+          var html = '<p class="flow-step">' + esc(flowTitle()) + '</p>';
+          html += '<div id="mcalFlowErr" style="color:#7A3B2E; min-height:1.2em;"></div>';
+          if (mcalFlow.kind === "book"){
+            if (step === "name"){
+              html += '<div class="field"><label for="flName">Client\'s name</label><input id="flName" type="text" placeholder="e.g. Alex Taylor" value="' + esc(d.name) + '" /></div>';
+            } else if (step === "treatment"){
+              html += '<div class="field"><label for="flService">Treatment</label><select id="flService">' + mcalServiceOptions(d.service) + '</select></div>';
+              html += '<div class="field"><label for="flType">Hours</label><select id="flType"><option value="regular"' + (d.type === "regular" ? " selected" : "") + '>Regular hours</option><option value="after"' + (d.type === "after" ? " selected" : "") + '>Private Hours (+$15)</option></select></div>';
+              html += '<div class="field" id="flFormatField" style="display:' + (d.service === "consultation" ? "" : "none") + ';"><label for="flFormat">Format</label><select id="flFormat"><option value="video"' + (d.format === "video" ? " selected" : "") + '>Video call (Google Meet)</option><option value="in-person"' + (d.format === "in-person" ? " selected" : "") + '>In person at the studio</option></select></div>';
+              html += '<div class="field"><label for="flTime">Time — ' + fmtDate(mcalFlow.date) + '</label><select id="flTime"><option value="">Loading times…</option></select></div>';
+              html += '<p id="flTimeNote" style="color:var(--ink-soft); font-size:.9rem;"></p>';
+              html += '<div class="field"><label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input id="flOverride" type="checkbox"' + (d.override ? " checked" : "") + ' style="margin-top:4px;" /> <span>Show times that skip the 1-hour gap</span></label></div>';
+            } else if (step === "phone"){
+              html += '<div class="field"><label for="flPhone">Client\'s phone</label><input id="flPhone" type="tel" placeholder="e.g. (905) 555-0100" value="' + esc(d.phone) + '" /></div>';
+            } else if (step === "payment"){
+              var needEmail = d.service === "consultation" && d.format !== "in-person";
+              html += '<div class="field"><label for="flPay">Payment</label><select id="flPay">' + ["cash|Paid now — cash", "e-transfer|Paid now — e-transfer", "pay-link|Send a card pay link", "later|Pay at the visit", "no-charge|No charge — on the house"].map(function(o){ var p = o.split("|"); return '<option value="' + p[0] + '"' + (d.pay === p[0] ? " selected" : "") + '>' + p[1] + '</option>'; }).join("") + '</select></div>';
+              html += '<div class="field"><label for="flEmail">Client\'s email' + (needEmail ? " (required — the video link goes here)" : " (optional)") + '</label><input id="flEmail" type="email" placeholder="e.g. alex@example.com" value="' + esc(d.email) + '" /></div>';
+              html += '<div class="field"><label for="flGift">Gift / referral code (optional)</label><input id="flGift" type="text" placeholder="e.g. IN2SKIN-ABC123" value="' + esc(d.gift) + '" /></div>';
+              html += '<div class="field"><label for="flRef">Referred by (optional)</label><input id="flRef" type="text" placeholder="e.g. ALEX-4821" value="' + esc(d.ref) + '" /></div>';
+            }
+          } else {
+            if (step === "when"){
+              html += '<div class="form-2col"><div class="field"><label for="flFromDate">From day</label><input id="flFromDate" type="date" value="' + esc(d.fromDate) + '" /></div><div class="field"><label for="flToDate">To day</label><input id="flToDate" type="date" value="' + esc(d.toDate) + '" /></div></div>';
+              html += '<div class="form-2col"><div class="field"><label for="flFrom">From</label><input id="flFrom" type="time" value="' + esc(d.from) + '"' + (d.allDay ? " disabled" : "") + ' /></div><div class="field"><label for="flTo">To</label><input id="flTo" type="time" value="' + esc(d.to) + '"' + (d.allDay ? " disabled" : "") + ' /></div></div>';
+              html += '<p><label><input id="flAllDay" type="checkbox"' + (d.allDay ? " checked" : "") + ' /> Whole day (7:00 AM – 9:00 PM)</label></p>';
+            } else if (step === "reason"){
+              html += '<div class="field"><label for="flReason">Reason (optional)</label><input id="flReason" type="text" placeholder="e.g. Day off" value="' + esc(d.reason) + '" /></div>';
+              html += '<p style="color:var(--ink-soft); font-size:.9rem;">Blocking ' + fmtDate(d.fromDate) + (d.toDate !== d.fromDate ? " to " + fmtDate(d.toDate) : "") + ", " + (d.allDay ? "whole day" : d.from + "–" + d.to) + ".</p>";
+            }
+          }
+          var last = mcalFlow.step === steps.length - 1;
+          html += '<div class="flow-nav"><button type="button" class="btn btn-ghost" id="mcalFlowBack">' + (mcalFlow.step === 0 ? "‹ Back to day" : "‹ Back") + '</button><button type="button" class="btn btn-book" id="mcalFlowNext">' + (last ? (mcalFlow.kind === "block" ? "Block off this time" : "Book this appointment") : "Next ›") + '</button></div>';
+          box.innerHTML = html;
+          wireFlowStep(step);
+        }
+        // Same availability endpoint the walk-in form uses; the tapped
+        // time is pre-selected only if it still fits this treatment.
+        function flowLoadTimes(){
+          var sel = document.getElementById("flTime");
+          if (!sel || !mcalFlow || mcalFlow.kind !== "book") return;
+          var d = mcalFlow.data;
+          sel.innerHTML = '<option value="">Loading…</option>';
+          fetch("/api/availability?date=" + mcalFlow.date + "&service=" + encodeURIComponent(d.service) + "&type=" + d.type + (d.override ? "&overrideGap=1" : ""))
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+              if (!mcalFlow || mcalFlow.kind !== "book") return;
+              var times = Array.isArray(j.times) ? j.times : [];
+              if (!times.length){ sel.innerHTML = '<option value="">No free times that day</option>'; return; }
+              sel.innerHTML = times.map(function(t){ return '<option value="' + t + '">' + t + '</option>'; }).join("");
+              var note = document.getElementById("flTimeNote");
+              if (mcalFlow.time && times.indexOf(mcalFlow.time) >= 0){ sel.value = mcalFlow.time; if (note) note.textContent = ""; }
+              else { sel.value = ""; if (note) note.textContent = mcalFlow.time ? "That time doesn't fit this treatment — pick one below." : ""; }
+            })
+            .catch(function(){ sel.innerHTML = '<option value="">Could not load times</option>'; });
+        }
+        function wireFlowStep(step){
+          var d = mcalFlow.data;
+          function on(id, ev, fn){ var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); }
+          if (mcalFlow.kind === "book"){
+            if (step === "name") on("flName", "input", function(){ d.name = this.value; });
+            else if (step === "treatment"){
+              on("flService", "change", function(){
+                d.service = this.value;
+                var ff = document.getElementById("flFormatField");
+                if (ff) ff.style.display = d.service === "consultation" ? "" : "none";
+                flowLoadTimes();
+              });
+              on("flType", "change", function(){ d.type = this.value; flowLoadTimes(); });
+              on("flFormat", "change", function(){ d.format = this.value; });
+              on("flOverride", "change", function(){ d.override = this.checked; flowLoadTimes(); });
+              on("flTime", "change", function(){ mcalFlow.time = this.value; });
+              // If the walk-in form's treatments haven't loaded yet,
+              // load them and re-render this step once they arrive.
+              if (!document.getElementById("wkService") || !document.getElementById("wkService").options.length){
+                loadCatalog();
+                setTimeout(function(){ if (mcalFlow && !mcalFlow.done && mcalFlow.kind === "book" && flowSteps()[mcalFlow.step] === "treatment") renderFlow(); }, 1200);
+              }
+              flowLoadTimes();
+            }
+            else if (step === "phone") on("flPhone", "input", function(){ d.phone = this.value; });
+            else if (step === "payment"){
+              on("flPay", "change", function(){ d.pay = this.value; });
+              on("flEmail", "input", function(){ d.email = this.value; });
+              on("flGift", "input", function(){ d.gift = this.value; });
+              on("flRef", "input", function(){ d.ref = this.value; });
+            }
+          } else {
+            if (step === "when"){
+              on("flFromDate", "change", function(){ d.fromDate = this.value; });
+              on("flToDate", "change", function(){ d.toDate = this.value; });
+              on("flFrom", "change", function(){ d.from = this.value; });
+              on("flTo", "change", function(){ d.to = this.value; });
+              on("flAllDay", "change", function(){
+                d.allDay = this.checked;
+                document.getElementById("flFrom").value = d.allDay ? "07:00" : "09:00";
+                document.getElementById("flTo").value = d.allDay ? "21:00" : "17:30";
+                d.from = document.getElementById("flFrom").value;
+                d.to = document.getElementById("flTo").value;
+                document.getElementById("flFrom").disabled = d.allDay;
+                document.getElementById("flTo").disabled = d.allDay;
+              });
+            } else if (step === "reason") on("flReason", "input", function(){ d.reason = this.value; });
+          }
+          on("mcalFlowBack", "click", function(){
+            if (mcalFlow.step === 0){ mcalFlow = null; renderDayView(mcalSelected); return; }
+            mcalFlow.step--;
+            renderFlow();
+          });
+          on("mcalFlowNext", "click", function(){ flowNext(); });
+        }
+        function flowNext(){
+          if (!mcalFlow) return;
+          var d = mcalFlow.data;
+          var step = flowSteps()[mcalFlow.step];
+          var last = mcalFlow.step === flowSteps().length - 1;
+          if (mcalFlow.kind === "book"){
+            if (step === "name"){
+              d.name = (document.getElementById("flName") || {}).value || d.name;
+              if (!d.name.trim()){ flowErr("Please add the client's name."); glowMiss(document.getElementById("flName")); return; }
+            } else if (step === "treatment"){
+              d.service = (document.getElementById("flService") || {}).value || d.service;
+              d.type = (document.getElementById("flType") || {}).value || d.type;
+              d.format = (document.getElementById("flFormat") || {}).value || d.format;
+              var tsel = document.getElementById("flTime");
+              mcalFlow.time = tsel ? tsel.value : mcalFlow.time;
+              if (!d.service){ flowErr("Pick a treatment."); return; }
+              if (!mcalFlow.time){ flowErr("Pick a free time for the appointment."); glowMiss(tsel); return; }
+            } else if (step === "phone"){
+              d.phone = (document.getElementById("flPhone") || {}).value || d.phone;
+              if (!d.phone.trim()){ flowErr("Please add the client's phone."); glowMiss(document.getElementById("flPhone")); return; }
+            } else if (step === "payment"){
+              d.email = (document.getElementById("flEmail") || {}).value || d.email;
+              d.gift = (document.getElementById("flGift") || {}).value || d.gift;
+              d.ref = (document.getElementById("flRef") || {}).value || d.ref;
+              d.pay = (document.getElementById("flPay") || {}).value || d.pay;
+              if (d.service === "consultation" && d.format !== "in-person" && (!d.email.trim() || d.email.indexOf("@") < 1)){
+                flowErr("Add the client's email — the video link goes there."); glowMiss(document.getElementById("flEmail")); return;
+              }
+            }
+            if (last){ flowSaveBook(); return; }
+          } else {
+            if (step === "when"){
+              d.fromDate = (document.getElementById("flFromDate") || {}).value || d.fromDate;
+              d.toDate = (document.getElementById("flToDate") || {}).value || d.toDate;
+              d.from = (document.getElementById("flFrom") || {}).value || d.from;
+              d.to = (document.getElementById("flTo") || {}).value || d.to;
+              if (!d.fromDate || !d.toDate){ flowErr("Pick the days to block off."); return; }
+              if (d.toDate < d.fromDate){ flowErr("The end day can't be before the start day."); return; }
+              if (!d.allDay && d.from >= d.to){ flowErr("The block has to end after it starts."); return; }
+            } else if (step === "reason"){
+              d.reason = (document.getElementById("flReason") || {}).value || d.reason;
+            }
+            if (last){ flowSaveBlock(); return; }
+          }
+          mcalFlow.step++;
+          renderFlow();
+        }
+        function flowSaveBook(){
+          var d = mcalFlow.data;
+          // Same POST body and validation as the walk-in form.
+          var body = { view: "bookings", action: "walk-in", service: d.service, format: d.format, type: d.type,
+            date: mcalFlow.date, time: mcalFlow.time, name: d.name.trim(), phone: d.phone.trim(),
+            email: d.email.trim(), giftCode: d.gift.trim(), referredBy: d.ref.trim(), payment: d.pay, overrideGap: !!d.override };
+          if (!body.name) return flowErr("Please add the client's name.");
+          if (!body.phone) return flowErr("Please add the client's phone.");
+          if (body.service === "consultation" && body.format !== "in-person" && (!body.email || body.email.indexOf("@") < 1)) return flowErr("Add the client's email — the video link goes there.");
+          if (!body.time) return flowErr("Pick a free time for the appointment.");
+          postAdmin(body)
+            .then(function(res){
+              if (!res.ok){ flowErr(res.j.error || "Could not book."); return; }
+              var b = res.j.booking;
+              showFlowDone("Booked — " + b.serviceName, fmtDate(b.date) + " at " + b.time + " · " + (b.guestName || b.name) + " · Total " + money(b.amountCents));
+              loadCal(); loadPayments(); loadWeek(); refreshMonthSoon();
+            })
+            .catch(function(){ flowErr("Could not reach the booking service — check your connection."); });
+        }
+        function flowSaveBlock(){
+          var d = mcalFlow.data;
+          var days = [];
+          var cur = mcalParse(d.fromDate), end = mcalParse(d.toDate);
+          if (!cur || !end || end < cur) return flowErr("Pick the days to block off — the end day can't be before the start day.");
+          while (cur <= end){ days.push(mcalKey(cur.getFullYear(), cur.getMonth(), cur.getDate())); cur.setDate(cur.getDate() + 1); }
+          var start = d.allDay ? "07:00" : d.from, endT = d.allDay ? "21:00" : d.to;
+          if (!d.allDay && start >= endT) return flowErr("The block has to end after it starts.");
+          var done = 0, failed = [];
+          var i = 0;
+          // One block-add POST per day (same as the block form) — a
+          // day with a booking in the way refuses with 409, the rest
+          // still go through, and the summary says which days didn't.
+          var step = function(){
+            if (i >= days.length){
+              var text = done ? "Blocked off " + done + (done === 1 ? " day" : " days") + "." : "";
+              if (failed.length) text += " Couldn't block " + failed.join(", ") + " — a booking is in the way there. Cancel it first, then block.";
+              showFlowDone("Blocked off", text || "Nothing was blocked off.");
+              loadSettings(); loadCal(); refreshMonthSoon();
+              return;
+            }
+            var day = days[i++];
+            postAdmin({ view: "settings", action: "block-add", date: day, start: start, end: endT, reason: d.reason.trim() })
+              .then(function(res){ if (res.ok) done++; else failed.push(fmtDate(day)); step(); })
+              .catch(function(){ failed.push(fmtDate(day)); step(); });
+          };
+          step();
+        }
+        function showFlowDone(title, text){
+          var box = document.getElementById("mcalFlow");
+          if (!box) return;
+          if (mcalFlow) mcalFlow.done = true;
+          box.innerHTML = '<div class="book-step on" style="text-align:center;"><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p>'
+            + '<p><button type="button" class="btn btn-book" id="mcalDoneMonth">Back to month</button> '
+            + (mcalFlow && mcalFlow.kind === "book" ? '<button type="button" class="btn btn-ghost" id="mcalDoneAgain">Book another</button>' : "") + '</p></div>';
+          document.getElementById("mcalDoneMonth").addEventListener("click", function(){ showMonth(); });
+          var again = document.getElementById("mcalDoneAgain");
+          if (again) again.addEventListener("click", function(){ var d = mcalFlow ? mcalFlow.date : todayKey(); showDay(d); });
+        }
+        // ---- calendar home init ----
+        var SHORTCUTS = [
+          ["sec-messages", "Messages"], ["sec-payments", "Payments"], ["sec-consult-requests", "Consults"], ["sec-settings", "Settings"], ["sec-calendar", "List"]
+        ];
+        (function mcalInit(){
+          var html = SHORTCUTS.map(function(s){ return '<button type="button" class="btn btn-ghost" data-goto="' + s[0] + '">' + s[1] + '</button>'; }).join("");
+          ["mcalShortTop", "mcalShortBottom"].forEach(function(id){ var el = document.getElementById(id); if (el) el.innerHTML = html; });
+          document.getElementById("mcalBookBtn").addEventListener("click", function(){ setBookMode("book"); });
+          document.getElementById("mcalBlockBtn").addEventListener("click", function(){ setBookMode("block"); });
+          document.getElementById("mcalPrev").addEventListener("click", function(){ mcalStepMonth(-1); });
+          document.getElementById("mcalNext").addEventListener("click", function(){ mcalStepMonth(1); });
+          document.getElementById("mcalTitle").addEventListener("click", function(){ var n = new Date(); loadMonthData(n.getFullYear(), n.getMonth()); });
+          document.getElementById("mcalBack").addEventListener("click", function(){ showMonth(); });
+          // One delegated listener for the whole panel: shortcuts,
+          // day taps, free-time chips, block-day button.
+          document.getElementById("sec-calhome").addEventListener("click", function(ev){
+            var go = ev.target.closest ? ev.target.closest("[data-goto]") : null;
+            if (go){ goToSection(go.getAttribute("data-goto")); return; }
+            var cell = ev.target.closest ? ev.target.closest("[data-mcal-date]") : null;
+            if (cell){ openMcalDay(cell.getAttribute("data-mcal-date")); return; }
+            var chip = ev.target.closest ? ev.target.closest("[data-mcal-time]") : null;
+            if (chip){ startBookFlow(mcalSelected, chip.getAttribute("data-mcal-time")); return; }
+            var blk = ev.target.closest ? ev.target.closest("[data-mcal-blockday]") : null;
+            if (blk){ startBlockFlow(mcalSelected); return; }
+          });
+          // The day view reuses the old calendar list's row actions
+          // (Move/Cancel/Pay/Email/Delete, outcomes) and block removal
+          // — same handlers, same buttons, one set of facts.
+          document.getElementById("mcalDayList").addEventListener("click", onCalRowClick);
+          document.getElementById("mcalDayList").addEventListener("click", onCalBlkDelClick);
+          // After a day-view action saves, refresh the month (closing
+          // the action panel first so the day re-renders with fresh data).
+          document.getElementById("mcalDayList").addEventListener("click", function(ev){
+            if (ev.target.closest && ev.target.closest("[data-outcome],[data-mv-save],[data-cx-save],[data-py-save],[data-py-amount],[data-py-link],[data-del-yes],[data-blk-del]")){
+              refreshMonthSoon(true);
+              // The shared handlers confirm into #dashMsg (above the
+              // calendar); mirror it here so she sees it where she is.
+              setTimeout(function(){
+                var dm = document.getElementById("mcalDayMsg");
+                var src = document.getElementById("dashMsg");
+                if (dm && src && src.textContent) dm.textContent = src.textContent;
+              }, 1500);
+            }
+          });
+          // Slim control bar: home, tiny jump-to select, log out.
+          document.getElementById("slimHome").addEventListener("click", function(){ showMonth(); window.scrollTo({ top: 0, behavior: "instant" }); });
+          document.getElementById("slimLogout").addEventListener("click", function(){ var s = document.getElementById("signOut"); if (s) s.click(); });
+          document.getElementById("jumpSel").addEventListener("change", function(){
+            var v = this.value; this.value = "";
+            if (!v) return;
+            if (v === "sec-calhome"){ showMonth(); window.scrollTo({ top: 0, behavior: "instant" }); return; }
+            goToSection(v);
+          });
+          // Catalog for the flow's default service (free-time chips,
+          // daily brief). The treatment options themselves come from
+          // the walk-in form's select at flow time.
+          fetch("/api/admin/data?view=catalog")
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+              mcalCatalog = j;
+              var seen = {};
+              var first = null;
+              (j.services || []).forEach(function(s){ if (!seen[s.name]){ seen[s.name] = true; if (!first) first = s; } });
+              mcalDefaultService = first ? first.id : null;
+              loadBriefFree();
+              if (mcalSelected && !mcalFlow) renderDayView(mcalSelected);
+            })
+            .catch(function(){});
+          var now = new Date();
+          loadMonthData(now.getFullYear(), now.getMonth());
+        })();
       })();
     </script>
   </body>

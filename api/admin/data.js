@@ -112,6 +112,7 @@ const { getSettings, saveSettings, transferStatus, DAYS, DAY_NAMES } = require("
 const { listReferrals, getOrCreateReferral, getReferralByCode, deleteReferral, normalizeReferralCode, attendeeOf } = require("../../lib/referrals");
 const {
   getBufferMins, setBufferMins, listBlocks, addBlock, removeBlock, studioForDate,
+  getMaxBookingsPerDay, setMaxBookingsPerDay,
   getMeetLink, setMeetLink, parseClock, fmtClock, overlappingBookingsForBlock,
 } = require("../../lib/studio");
 const { listMessages, markMessageRead, deleteMessage } = require("../../lib/messages");
@@ -286,7 +287,7 @@ async function listAllBookings() {
 }
 
 async function exportBackup() {
-  const [bookings, gifts, payments, referrals, transferSettings, bufferMins, blocks, deleted] = await Promise.all([
+  const [bookings, gifts, payments, referrals, transferSettings, bufferMins, blocks, deleted, maxBookingsPerDay] = await Promise.all([
     listAllBookings(),
     listGifts(),
     listPayments(null, null),
@@ -295,6 +296,7 @@ async function exportBackup() {
     getBufferMins(),
     listBlocks(),
     listDeletedArchive(),
+    getMaxBookingsPerDay(),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -311,7 +313,7 @@ async function exportBackup() {
     payments,
     referrals,
     deleted,
-    settings: { transfer: transferSettings, bufferMins, blocks },
+    settings: { transfer: transferSettings, bufferMins, blocks, maxBookingsPerDay },
   };
 }
 
@@ -478,6 +480,7 @@ function deletedItem(entry) {
 function settingsItem(backup) {
   const s = backup.settings || {};
   const lines = [`Gap between appointments: ${s.bufferMins != null ? `${s.bufferMins} minutes` : "not set"}.`];
+  lines.push(`Bookings per day: ${s.maxBookingsPerDay != null ? s.maxBookingsPerDay : "4 (default)"} — a day with that many bookings is full.`);
   const blocks = s.blocks || [];
   if (!blocks.length) lines.push("  Blocked-off time: none.");
   else {
@@ -653,6 +656,14 @@ module.exports = async (req, res) => {
         const bufferMins = await setBufferMins(b.bufferMins);
         await logAudit(session, "settings.buffer", `gap between appointments set to ${bufferMins} minutes`);
         return res.status(200).json({ bufferMins });
+      }
+      // Bookings per day (Tony Dec 9, 2026): four to start, changeable
+      // in Settings — the same number the calendar marks a day "full"
+      // with and the server enforces on every booking path.
+      if (b.view === "settings" && b.action === "max-bookings") {
+        const maxBookingsPerDay = await setMaxBookingsPerDay(b.maxBookingsPerDay);
+        await logAudit(session, "settings.max-bookings", `bookings per day set to ${maxBookingsPerDay}`);
+        return res.status(200).json({ maxBookingsPerDay });
       }
       if (b.view === "settings" && b.action === "block-add") {
         // Conflict rule (Tony Dec 9, 2026): a time with a booking in it
@@ -868,11 +879,11 @@ module.exports = async (req, res) => {
       }
       if (b.view === "bookings" && b.action === "walk-in") {
         const payment = ["cash", "e-transfer", "pay-link", "later", "no-charge"].includes(b.payment) ? b.payment : "later";
-        const { bufferMins, blocks } = await studioForDate(b.date);
+        const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(b.date);
         // Where the walk-in was booked (Nov 20, 2026): the checkout
         // success URL and every later email link back to this origin.
         b.origin = siteUrlFor(req);
-        const booking = await buildBooking(b, { bufferMins, blocks, allowToday: true, allowAddonMain: true, via: "admin", overrideGap: b.overrideGap === true });
+        const booking = await buildBooking(b, { bufferMins, blocks, maxBookingsPerDay, allowToday: true, allowAddonMain: true, via: "admin", overrideGap: b.overrideGap === true });
         // No charge (Tony Nov 19, 2026 — Tony's free test consultation,
         // and any on-the-house booking Sarah decides): nothing is owed,
         // no code is consumed, no payment step. Not a coupon — just a
@@ -974,10 +985,10 @@ module.exports = async (req, res) => {
         if (!UPCOMING.includes(booking.status)) {
           return res.status(400).json({ error: "Only an upcoming booking can be moved." });
         }
-        const { bufferMins, blocks } = await studioForDate(b.date);
+        const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(b.date);
         const oldWhen = booking.date + " " + booking.time;
         const { booking: updated, emailed } = await moveBooking(booking, {
-          date: b.date, time: b.time, type: b.type, bufferMins, blocks,
+          date: b.date, time: b.time, type: b.type, bufferMins, blocks, maxBookingsPerDay,
         });
         await logAudit(session, "bookings.move", `${booking.serviceName} — ${oldWhen} → ${updated.date} ${updated.time}`);
         return res.status(200).json({ booking: publicBooking(updated), emailed });
@@ -1114,7 +1125,8 @@ module.exports = async (req, res) => {
       const bufferMins = await getBufferMins();
       const blocks = await listBlocks();
       const meetLink = await getMeetLink();
-      return res.status(200).json({ bufferMins, blocks, meetLink, google: await googleStatus() });
+      const maxBookingsPerDay = await getMaxBookingsPerDay();
+      return res.status(200).json({ bufferMins, blocks, meetLink, maxBookingsPerDay, google: await googleStatus() });
     }
     // Google connection status for the dashboard settings card — connected
     // or not, and when. Never carries any token.

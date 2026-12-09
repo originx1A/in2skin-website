@@ -95,14 +95,14 @@ async function handleAgentHold(req, res, b) {
     if (!b.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email))) return bad(res, "Please add a valid email — your confirmation is sent there.");
 
     const bookings = await listBookingsForDate(b.date);
-    const { bufferMins, blocks } = await studioForDate(b.date);
+    const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(b.date);
     if (slotTaken(bookings, parseTime(b.time), totalMins, { bufferMins, blocks })) {
       return res.status(409).json({ error: "That time was just taken — please choose another time." });
     }
     // Four appointments a day, whatever they are (Tony Nov 19, 2026).
     // Consultations share the cap (A4).
-    if (countsTowardCap(svc.id) && dayIsFull(bookings)) {
-      return res.status(409).json({ error: "That day is fully booked — the studio takes four appointments a day. Please choose another day." });
+    if (countsTowardCap(svc.id) && dayIsFull(bookings, undefined, maxBookingsPerDay)) {
+      return res.status(409).json({ error: `That day is fully booked — the studio takes ${maxBookingsPerDay} appointments a day. Please choose another day.` });
     }
 
     const baseCents = baseCentsFor(svc.id, addons, type);
