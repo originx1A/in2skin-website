@@ -1251,7 +1251,13 @@
             }
             else if (r.action === "move"){
               openPanel(b.id, movePanel(b));
-              var refresh = function(){ loadTimesInto(document.getElementById("mvTime"), document.getElementById("mvDate").value, b.service, document.getElementById("mvType").value); };
+              var refresh = function(){
+                // Keep the booking's own start in the list, but only on
+                // its own day — on another day it is just a free time
+                // like any other.
+                var keep = (document.getElementById("mvDate").value === b.date) ? b.time : null;
+                loadTimesInto(document.getElementById("mvTime"), document.getElementById("mvDate").value, b.service, document.getElementById("mvType").value, false, keep);
+              };
               var md = document.getElementById("mvDate");
               if (md){ md.addEventListener("change", refresh); if (r.day){ md.value = r.day; md.dispatchEvent(new Event("change", { bubbles: true })); } }
               var mt = document.getElementById("mvType");
@@ -1691,13 +1697,29 @@
           setTimeout(reassert, 250);
           return sec;
         }
-        function loadTimesInto(sel, dateStr, serviceId, type, override){
+        function loadTimesInto(sel, dateStr, serviceId, type, override, keepTime){
           sel.innerHTML = '<option value="">Loading…</option>';
           fetch("/api/availability?date=" + dateStr + "&service=" + encodeURIComponent(serviceId) + "&type=" + type + (override ? "&overrideGap=1" : ""))
             .then(function(r){ return r.json(); })
             .then(function(j){
-              if (!j.times || !j.times.length){ sel.innerHTML = '<option value="">No free times that day</option>'; return; }
-              sel.innerHTML = j.times.map(function(t){ return '<option value="' + t + '">' + t + '</option>'; }).join("");
+              var times = (j.times || []).slice();
+              var keep = keepTime || null;
+              if (keep){
+                // The booking's own start is occupied by the booking
+                // itself, so it never comes back as a free time — list
+                // it too, in time order, so Sarah can keep the start
+                // and only change the end (Dec 9, 2026: Lynda's Move
+                // form defaulted to 11:30 AM and refused an 11:00 AM
+                // end because the end has to be after the start).
+                if (times.indexOf(keep) < 0){
+                  var km = mcalTimeMin(keep);
+                  var at = times.length;
+                  for (var i = 0; i < times.length; i++){ var tm = mcalTimeMin(times[i]); if (tm != null && km != null && tm > km){ at = i; break; } }
+                  times.splice(at, 0, keep);
+                }
+              }
+              if (!times.length){ sel.innerHTML = '<option value="">No free times that day</option>'; return; }
+              sel.innerHTML = times.map(function(t){ return '<option value="' + t + '"' + (t === keep ? ' selected' : '') + '>' + t + (t === keep ? ' (current time)' : '') + '</option>'; }).join("");
             })
             .catch(function(){ sel.innerHTML = '<option value="">Could not load times</option>'; });
         }
@@ -1918,7 +1940,7 @@
             + '<label>New time</label><select id="mvTime"><option value="">Pick a day first</option></select>'
             + '<label>Ends at</label><input type="time" id="mvEnd" value="' + mvEndNow + '">'
             + '<p class="sub">Change this to stretch or shorten the appointment — the hour gap applies after the end.</p>'
-            + '<p class="sub">Only free times are shown. Moving between Regular and Private Hours changes the total by $15.</p>'
+            + '<p class="sub">Free times are shown, plus your current time — keep it and just change the end. Moving between Regular and Private Hours changes the total by $15.</p>'
             + '<p><button class="btn btn-book" type="button" data-mv-save="' + b.id + '">Save new time</button> <span id="mvMsg" style="color:#7A3B2E;"></span></p></div>';
         }
         function cancelPanel(b){
@@ -2027,7 +2049,11 @@
             if (kind === "move"){
               openPanel(b.id, movePanel(b));
               var refresh = function(){
-                loadTimesInto(document.getElementById("mvTime"), document.getElementById("mvDate").value, b.service, document.getElementById("mvType").value);
+                // Keep the booking's own start in the list, but only on
+                // its own day — on another day it is just a free time
+                // like any other.
+                var keep = (document.getElementById("mvDate").value === b.date) ? b.time : null;
+                loadTimesInto(document.getElementById("mvTime"), document.getElementById("mvDate").value, b.service, document.getElementById("mvType").value, false, keep);
               };
               document.getElementById("mvDate").addEventListener("change", refresh);
               document.getElementById("mvType").addEventListener("change", refresh);
