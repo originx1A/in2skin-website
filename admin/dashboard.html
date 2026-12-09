@@ -19,14 +19,77 @@
       .act-panel label { display: block; font-size: .9rem; margin: 8px 0 4px; }
       .act-panel input, .act-panel select, .act-panel textarea { font-family: inherit; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); width: 100%; box-sizing: border-box; }
       .gap-btn[aria-pressed="true"] { background: var(--sage-deep); color: #fff; }
+      /* Book-time toggle (Tony Dec 9, 2026): one switch — "Book an
+         appointment" (gold) or "Block off my time" (bright green).
+         The WHOLE active area follows the toggle: the form section
+         AND the calendar take the gold look on the booking side and
+         the bright green look on the personal-time side, so Sarah can
+         tell which side she is on from the colour of the whole
+         section in front of her, not just the buttons. Bright green
+         #16A34A — not grey, not the muted site sage. */
+      .mode-toggle { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 4px; }
+      .mode-btn { font:inherit; font-size:1.05rem; font-weight:700; padding:14px 10px; border-radius:10px; border:2px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer; }
+      .mode-btn .mode-sub { display:block; font-size:.8rem; font-weight:400; margin-top:2px; }
+      .mode-btn.mode-book[aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:#fff; }
+      .mode-btn.mode-block[aria-pressed="true"] { background:#16A34A; border-color:#16A34A; color:#fff; }
+      #sec-booktime.mode-book, #sec-calendar.mode-book { background:var(--cream); border:2px solid var(--gold); }
+      #sec-booktime.mode-block, #sec-calendar.mode-block { background:#E2F4E8; border:2px solid #16A34A; }
+      #sec-booktime.mode-block h2, #sec-calendar.mode-block h2 { color:#15803D; }
+      #sec-booktime.mode-block h2 .sec-sym, #sec-calendar.mode-block h2 .sec-sym,
+      #sec-booktime.mode-block h2 .sec-chev, #sec-calendar.mode-block h2 .sec-chev { color:#16A34A; }
+      #sec-booktime.mode-block #blkAdd { background:#16A34A; border-color:#15803D; color:#fff !important; box-shadow:none; }
+      /* Calendar rows: bookings gold, blocked-off time bright green. */
+      .after-item.row-booking { border-left:4px solid var(--gold); }
+      .after-item.row-block { background:#E2F4E8; border-left:4px solid #16A34A; }
+      .after-item.row-block strong { color:#15803D; }
+      .flag-booking-here { display:inline-block; background:#B45309; color:#fff; font-size:.75rem; font-weight:700; border-radius:20px; padding:2px 8px; margin-left:6px; vertical-align:middle; }
+      /* Delete proof + next appointment (Tony Dec 7, 2026): after a
+         booking is deleted, Sarah sees exactly what went and what is
+         next — it stays until she dismisses it or opens another action.
+         The next appointment's row is outlined so she spots it. */
+      .del-proof { background: var(--cream); border: 2px solid var(--gold); border-radius: 8px; padding: 12px; }
+      .del-proof .btn { margin-top: 8px; }
+      .after-item.next-appt { outline: 2px solid var(--gold); outline-offset: 2px; }
+      .cal-view-btn[aria-pressed="true"] { background: var(--sage-deep); color: #fff; }
+      /* Attention dots + marks (Tony Dec 7, 2026): coloured dots next
+         to the sections break the icon total down by kind — green =
+         unread messages, blue = new bookings, amber = needs attention.
+         Each item that needs her gets the same colour on the item
+         itself, so she spots it without reading all the text. */
+      .dot { display:inline-block; min-width:18px; height:18px; line-height:18px; border-radius:50%; color:#fff; font-size:11px; font-weight:700; text-align:center; padding:0 4px; vertical-align:middle; }
+      .dot-green { background:#2E7D32; }
+      .dot-blue { background:#1565C0; }
+      .dot-amber { background:#B45309; }
+      .sec-dots .dot { margin-left:4px; }
+      .row-dot { margin-right:8px; }
+      .after-item.attn-msg { background:rgba(46,125,50,.08); border-left:4px solid #2E7D32; }
+      .after-item.attn-new { background:rgba(21,101,192,.08); border-left:4px solid #1565C0; }
+      .after-item.attn-needs { background:rgba(180,83,9,.08); border-left:4px solid #B45309; }
       /* Dashboard sections (Tony Nov 19, 2026): one small Sections button
          opens the list; picking one jumps there and closes it. Sections
          alternate soft palette backgrounds inside a gold frame, each with
-         its symbol, so they never blur into one long scroll. */
+         its symbol, so they never blur into one long scroll. The tints
+         were strengthened Dec 7, 2026 (sand / blush / pale sage) so it
+         is easy to see when scrolling has moved into the next section. */
       .dash-sec { border:2px solid rgba(176,141,79,.45); border-radius:12px; padding:18px 16px; scroll-margin-top:150px; }
-      main > section:nth-of-type(3n+1) { background:var(--cream); }
+      main > section:nth-of-type(3n+1) { background:var(--sand); }
       main > section:nth-of-type(3n+2) { background:var(--blush); }
-      main > section:nth-of-type(3n) { background:rgba(94,114,99,.12); }
+      main > section:nth-of-type(3n) { background:var(--sage-soft); }
+      /* "What needs you" + collapsible sections (Tony Dec 7, 2026):
+         Sarah opens this once in a blue moon, so it opens as a short
+         list — one line per thing that needs her, then every section
+         closed under its own heading. Tapping a heading opens it;
+         tapping again closes it. The heading keeps its dots while
+         closed, so she still sees what is waiting inside. */
+      #needsBox { border:2px solid var(--gold); border-radius:12px; padding:14px 16px; background:var(--paper); margin-top:16px; }
+      #needsBox h2 { margin:0 0 6px; font-size:1.2rem; }
+      .needs-line { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font:inherit; color:var(--ink); background:none; border:none; padding:9px 4px; cursor:pointer; }
+      .needs-line:hover { text-decoration:underline; }
+      .needs-line .go { margin-left:auto; color:var(--ink-soft); }
+      .dash-sec .sec-body { display:none; }
+      .dash-sec.sec-open .sec-body { display:block; }
+      .dash-sec h2 { cursor:pointer; }
+      .dash-sec h2 .sec-chev { display:inline-block; margin-right:2px; color:var(--gold); }
       .dash-sec h2 { margin-top:0; }
       .sec-sym { color:var(--gold); margin-right:6px; }
       .dash-nav { position:sticky; top:68px; z-index:55; background:var(--paper); padding:8px 0 6px; border-bottom:1px solid var(--line); }
@@ -72,19 +135,78 @@
         <div class="dash-nav-panel" id="dashNavPanel" hidden>
           <button type="button" class="dash-nav-item" data-goto="sec-payments"><span class="sec-sym" aria-hidden="true">$</span>Payments</button>
           <button type="button" class="dash-nav-item" data-goto="sec-settings"><span class="sec-sym" aria-hidden="true">&#9881;</span>Settings</button>
-          <button type="button" class="dash-nav-item" data-goto="sec-walkin"><span class="sec-sym" aria-hidden="true">+</span>Walk-in</button>
-          <button type="button" class="dash-nav-item" data-goto="sec-calendar"><span class="sec-sym" aria-hidden="true">&#9638;</span>Calendar</button>
-          <button type="button" class="dash-nav-item" data-goto="sec-consult-requests"><span class="sec-sym" aria-hidden="true">&#9656;</span>Consultation requests</button>
+          <button type="button" class="dash-nav-item" data-goto="sec-booktime"><span class="sec-sym" aria-hidden="true">+</span>Book time</button>
+          <button type="button" class="dash-nav-item" data-goto="sec-calendar"><span class="sec-sym" aria-hidden="true">&#9638;</span>Calendar<span class="sec-dots" id="navDotsCalendar"></span></button>
+          <button type="button" class="dash-nav-item" data-goto="sec-consult-requests"><span class="sec-sym" aria-hidden="true">&#9656;</span>Consultation requests<span class="sec-dots" id="navDotsConsult"></span></button>
           <button type="button" class="dash-nav-item" data-goto="sec-reports"><span class="sec-sym" aria-hidden="true">&#9646;</span>Reports</button>
           <button type="button" class="dash-nav-item" data-goto="sec-backup"><span class="sec-sym" aria-hidden="true">&#8681;</span>Backup</button>
           <button type="button" class="dash-nav-item" data-goto="sec-referrals"><span class="sec-sym" aria-hidden="true">&#8599;</span>Referrals</button>
           <button type="button" class="dash-nav-item" data-goto="sec-gifts"><span class="sec-sym" aria-hidden="true">&#10022;</span>Gifts</button>
           <button type="button" class="dash-nav-item" data-goto="sec-calls"><span class="sec-sym" aria-hidden="true">&#9742;</span>Calls</button>
-          <button type="button" class="dash-nav-item" data-goto="sec-messages"><span class="sec-sym" aria-hidden="true">&#9993;</span>Messages</button>
+          <button type="button" class="dash-nav-item" data-goto="sec-messages"><span class="sec-sym" aria-hidden="true">&#9993;</span>Messages<span class="sec-dots" id="navDotsMessages"></span></button>
           <button type="button" class="dash-nav-item" data-goto="sec-activity"><span class="sec-sym" aria-hidden="true">&#8635;</span>Activity</button>
           <button type="button" class="dash-nav-item" data-goto="sec-spot"><span class="sec-sym" aria-hidden="true">&#8677;</span>Pay</button>
         </div>
       </nav>
+      <div id="needsBox" aria-live="polite"><p style="margin:0; color:var(--ink-soft);">Checking what needs you…</p></div>
+
+      <section class="dash-sec mode-book" id="sec-booktime" style="margin-top:24px;">
+        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">+</span> Book time</h2>
+        <p class="sub">Two jobs, one place — pick which one you are doing. The whole section turns gold for a client booking, bright green for your own time off.</p>
+        <div class="mode-toggle" role="group" aria-label="Book time">
+          <button type="button" class="mode-btn mode-book" id="modeBookBtn" aria-pressed="true">Book an appointment<span class="mode-sub">A client is coming in</span></button>
+          <button type="button" class="mode-btn mode-block" id="modeBlockBtn" aria-pressed="false">Block off my time<span class="mode-sub">Studio closed — nobody coming in</span></button>
+        </div>
+        <h3 id="bookModeTitle" style="font-size:1.2rem; margin:16px 0 4px;">Book an appointment for a client</h3>
+        <p class="sub" id="bookModeSub">Book a client yourself — same prices, same gift / referral rules as online booking.</p>
+        <div id="bookPane">
+          <form id="walkForm">
+            <div class="form-2col">
+              <div class="field"><label for="wkName">Client's name</label><input id="wkName" type="text" placeholder="e.g. Alex Taylor" /></div>
+              <div class="field"><label for="wkPhone">Client's phone</label><input id="wkPhone" type="tel" placeholder="e.g. (905) 555-0100" /></div>
+            </div>
+            <div class="field"><label for="wkEmail">Client's email</label><input id="wkEmail" type="email" placeholder="e.g. alex@example.com" /></div>
+            <div class="form-2col">
+              <div class="field"><label for="wkService">Treatment</label><select id="wkService"></select></div>
+              <div class="field"><label for="wkType">Hours</label><select id="wkType"><option value="regular">Regular hours</option><option value="after">Private Hours (+$15)</option></select></div>
+            </div>
+            <div class="field" id="wkFormatField" style="display:none;"><label for="wkFormat">Format</label><select id="wkFormat"><option value="video">Video call (Google Meet)</option><option value="in-person">In person at the studio</option></select></div>
+            <div class="form-2col">
+              <div class="field"><label for="wkDate">Day</label><input id="wkDate" type="date" /></div>
+              <div class="field"><label for="wkTime">Time</label><select id="wkTime"><option value="">Pick a day first</option></select></div>
+            </div>
+            <div class="form-2col">
+              <div class="field"><label for="wkGift">Gift / referral code (optional)</label><input id="wkGift" type="text" placeholder="e.g. IN2SKIN-ABC123" /></div>
+              <div class="field"><label for="wkRef">Referred by (optional)</label><input id="wkRef" type="text" placeholder="e.g. ALEX-4821" /></div>
+            </div>
+            <div class="field"><label for="wkPay">Payment</label>
+              <select id="wkPay">
+                <option value="cash">Paid now — cash</option>
+                <option value="e-transfer">Paid now — e-transfer</option>
+                <option value="pay-link">Send a card pay link</option>
+                <option value="later">Pay at the visit</option>
+                <option value="no-charge">No charge — on the house</option>
+              </select></div>
+            <div class="field"><label for="wkOverride" style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input id="wkOverride" type="checkbox" style="margin-top:4px;" /> <span>Skip the 1-hour gap for this booking — book right after, or 30 minutes after, the last appointment. Dashboard only; the website still keeps the hour.</span></label></div>
+            <div class="err" id="wkErr"></div>
+            <p style="margin-top:12px;"><button type="submit" class="btn btn-book btn-big">Book this appointment</button></p>
+          </form>
+          <div id="walkResult" style="margin-top:16px;"></div>
+        </div>
+        <div id="blockPane" hidden>
+          <div class="form-2col">
+            <div class="field"><label for="blkDate">Day</label><input id="blkDate" type="date" /></div>
+            <div class="field"><label for="blkReason">Reason (optional)</label><input id="blkReason" type="text" placeholder="e.g. Day off" /></div>
+          </div>
+          <div class="form-2col">
+            <div class="field"><label for="blkStart">From</label><input id="blkStart" type="time" value="09:00" /></div>
+            <div class="field"><label for="blkEnd">To</label><input id="blkEnd" type="time" value="17:30" /></div>
+          </div>
+          <p><label><input id="blkAllDay" type="checkbox" /> Whole day (7:00 AM – 9:00 PM)</label></p>
+          <p style="margin-top:12px;"><button class="btn btn-book" id="blkAdd" type="button">Block off this time</button> <span id="blkMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
+          <div id="blkList" style="margin-top:12px;">Loading blocks…</div>
+        </div>
+      </section>
 
       <section class="dash-sec" id="sec-payments" style="margin-top:24px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">$</span> Today's payments at a glance</h2>
@@ -96,8 +218,8 @@
       </section>
 
       <section class="dash-sec" id="sec-settings" style="margin-top:36px;">
-        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9881;</span> Studio settings — gap between appointments &amp; blocked-off time</h2>
-        <p class="sub">The gap is the room reset time between appointments — at least 60 minutes, so there is always an hour between one client finishing and the next starting. Blocked-off time stops new bookings — bookings already in that window stay.</p>
+        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9881;</span> Studio settings — gap between appointments</h2>
+        <p class="sub">The gap is the room reset time between appointments — at least 60 minutes, so there is always an hour between one client finishing and the next starting. Blocking off time lives under “Book time” at the top.</p>
         <h3 style="font-size:1.1rem; margin:18px 0 8px;">Gap between appointments</h3>
         <p><span id="gapBtns">
           <button class="btn btn-ghost gap-btn" type="button" data-gap="60">60 min</button>
@@ -105,18 +227,6 @@
           <button class="btn btn-ghost gap-btn" type="button" data-gap="90">90 min</button>
           <button class="btn btn-ghost gap-btn" type="button" data-gap="120">120 min</button>
         </span> <span id="gapMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
-        <h3 style="font-size:1.1rem; margin:22px 0 8px;">Block off time</h3>
-        <div class="form-2col">
-          <div class="field"><label for="blkDate">Day</label><input id="blkDate" type="date" /></div>
-          <div class="field"><label for="blkReason">Reason (optional)</label><input id="blkReason" type="text" placeholder="e.g. Day off" /></div>
-        </div>
-        <div class="form-2col">
-          <div class="field"><label for="blkStart">From</label><input id="blkStart" type="time" value="09:00" /></div>
-          <div class="field"><label for="blkEnd">To</label><input id="blkEnd" type="time" value="17:30" /></div>
-        </div>
-        <p><label><input id="blkAllDay" type="checkbox" /> Whole day (7:00 AM – 9:00 PM)</label></p>
-        <p style="margin-top:12px;"><button class="btn btn-book" id="blkAdd" type="button">Block off this time</button> <span id="blkMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
-        <div id="blkList" style="margin-top:12px;">Loading blocks…</div>
         <h3 style="font-size:1.1rem; margin:22px 0 8px;">Video consult links — Google connection</h3>
         <p class="sub">Connect the studio's Google account once, and every video consultation gets its own fresh Meet link automatically — no shared link, no pasting. Sarah signs in on Google's own screen and taps Allow; no password is shared with the site, and the connection can be removed here any time.</p>
         <p style="margin-top:12px;"><button class="btn btn-book" id="googleConnectBtn" type="button">Connect Google</button> <button class="btn btn-ghost" id="googleDisconnectBtn" type="button" style="display:none;">Disconnect Google</button> <span id="googleConnectMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
@@ -128,52 +238,21 @@
         <p style="margin-top:12px;"><button class="btn btn-book" id="meetSave" type="button">Save video link</button> <span id="meetMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
       </section>
 
-      <section class="dash-sec" id="sec-walkin" style="margin-top:36px;">
-        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">+</span> Book a walk-in</h2>
-        <p class="sub">Book a client yourself — same prices, same gift / referral rules as online booking.</p>
-        <form id="walkForm">
-          <div class="form-2col">
-            <div class="field"><label for="wkName">Client's name</label><input id="wkName" type="text" placeholder="e.g. Alex Taylor" /></div>
-            <div class="field"><label for="wkPhone">Client's phone</label><input id="wkPhone" type="tel" placeholder="e.g. (905) 555-0100" /></div>
-          </div>
-          <div class="field"><label for="wkEmail">Client's email</label><input id="wkEmail" type="email" placeholder="e.g. alex@example.com" /></div>
-          <div class="form-2col">
-            <div class="field"><label for="wkService">Treatment</label><select id="wkService"></select></div>
-            <div class="field"><label for="wkType">Hours</label><select id="wkType"><option value="regular">Regular hours</option><option value="after">Private Hours (+$15)</option></select></div>
-          </div>
-          <div class="field" id="wkFormatField" style="display:none;"><label for="wkFormat">Format</label><select id="wkFormat"><option value="video">Video call (Google Meet)</option><option value="in-person">In person at the studio</option></select></div>
-          <div class="form-2col">
-            <div class="field"><label for="wkDate">Day</label><input id="wkDate" type="date" /></div>
-            <div class="field"><label for="wkTime">Time</label><select id="wkTime"><option value="">Pick a day first</option></select></div>
-          </div>
-          <div class="form-2col">
-            <div class="field"><label for="wkGift">Gift / referral code (optional)</label><input id="wkGift" type="text" placeholder="e.g. IN2SKIN-ABC123" /></div>
-            <div class="field"><label for="wkRef">Referred by (optional)</label><input id="wkRef" type="text" placeholder="e.g. ALEX-4821" /></div>
-          </div>
-          <div class="field"><label for="wkPay">Payment</label>
-            <select id="wkPay">
-              <option value="cash">Paid now — cash</option>
-              <option value="e-transfer">Paid now — e-transfer</option>
-              <option value="pay-link">Send a card pay link</option>
-              <option value="later">Pay at the visit</option>
-              <option value="no-charge">No charge — on the house</option>
-            </select></div>
-          <div class="err" id="wkErr"></div>
-          <p style="margin-top:12px;"><button type="submit" class="btn btn-book btn-big">Book this appointment</button></p>
-        </form>
-        <div id="walkResult" style="margin-top:16px;"></div>
-      </section>
+      
 
-      <section class="dash-sec" id="sec-calendar" style="margin-top:36px;">
-        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9638;</span> Calendar — all bookings</h2>
-        <p><label for="calFrom">From</label> <input id="calFrom" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
+      <section class="dash-sec mode-book" id="sec-calendar" style="margin-top:36px;">
+        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9638;</span> Calendar <span id="calModeLabel">— client bookings</span><span class="sec-dots" id="headDotsCalendar"></span></h2>
+        <p><button class="btn btn-book cal-view-btn" id="calViewRange" type="button" aria-pressed="true">Date range</button>
+        <button class="btn btn-ghost cal-view-btn" id="calViewAll" type="button" aria-pressed="false">All appointments</button></p>
+        <p id="calRangeRow"><label for="calFrom">From</label> <input id="calFrom" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
         <label for="calTo">to</label> <input id="calTo" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
         <button class="btn btn-book" id="calLoad" type="button">Show</button></p>
+        <div id="delProof" style="display:none; margin-top:12px;"></div>
         <div id="calList" style="margin-top:12px;"></div>
       </section>
 
       <section class="dash-sec" id="sec-consult-requests" style="margin-top:36px;">
-        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9656;</span> Consultation requests</h2>
+        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9656;</span> Consultation requests<span class="sec-dots" id="headDotsConsult"></span></h2>
         <p class="sub">Evening and early-morning consultations are by request — say yes or no here. If you say yes, the client gets a $30 card link to lock it in. The $30 is flat — no $15 Private Hours premium.</p>
         <div id="consultReqList" style="margin-top:12px;">Loading requests…</div>
       </section>
@@ -238,7 +317,7 @@
       </section>
 
       <section class="dash-sec" id="sec-messages" style="margin-top:36px;">
-        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9993;</span> Messages — from callers</h2>
+        <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9993;</span> Messages — from callers<span class="sec-dots" id="headDotsMessages"></span></h2>
         <p class="sub">Messages the phone assistant took when it couldn't put a caller through. Newest first — tap the number to call back.</p>
         <div class="act-panel" style="margin-bottom:12px;">
           <strong>Pop-up alerts</strong>
@@ -294,15 +373,17 @@
           navPanel.addEventListener("click", function(ev){
             var btn = ev.target.closest("[data-goto]");
             if (!btn) return;
-            var sec = document.getElementById(btn.getAttribute("data-goto"));
+            var secId = btn.getAttribute("data-goto");
             closeNav();
-            if (sec) sec.scrollIntoView({ behavior:"smooth", block:"start" });
+            goToSection(secId);
           });
         }
         // ---- golden glow (Tony Nov 19, 2026): a missed field scrolls back
         // into view and glows gold, same guide as the booking wizard. ----
         function glowMiss(el){
           if (!el) return;
+          var sec = el.closest ? el.closest(".dash-sec") : null;
+          if (sec) openSection(sec.id);
           el.scrollIntoView({ behavior:"smooth", block:"center" });
           el.classList.remove("glow-pick");
           void el.offsetWidth;
@@ -329,7 +410,8 @@
         ];
         var TALK_SECTIONS = [
           ["payments", "sec-payments"], ["settings", "sec-settings"],
-          ["walk-in", "sec-walkin"], ["walkin", "sec-walkin"],
+          ["walk-in", "sec-booktime"], ["walkin", "sec-booktime"],
+          ["book time", "sec-booktime"], ["block off", "sec-booktime"],
           ["calendar", "sec-calendar"], ["bookings", "sec-calendar"], ["booking", "sec-calendar"], ["reports", "sec-reports"],
           ["backup", "sec-backup"], ["referral", "sec-referrals"],
           ["referrals", "sec-referrals"], ["gift", "sec-gifts"],
@@ -632,7 +714,7 @@
               if (times[1]) fills.push({ id: "blkEnd", value: times[1], label: "To" });
             }
             if (!fills.length) return { ok: false, message: "I heard “block off” but not the day or times — try “Block off tomorrow 2 to 5”." };
-            return { ok: true, jump: "sec-settings", fills: fills, message: "Filled the blocked-off time — check it, then tap “Block off this time”." };
+            return { ok: true, jump: "sec-booktime", mode: "block", fills: fills, message: "Filled the blocked-off time — check it, then tap “Block off this time”." };
           }
           if (/\bbook\b/.test(t) || /\bwalk-?in\b/.test(t)){
             var fills2 = [];
@@ -666,7 +748,7 @@
             var gc = talkFindGiftCode(t);
             if (gc) fills2.push({ id: "wkGift", value: gc, label: "Gift code" });
             if (!fills2.length) return { ok: false, message: "I heard “book” but not who or when — try “Book Alex Taylor tomorrow at 2”." };
-            return { ok: true, jump: "sec-walkin", fills: fills2, message: "Filled the walk-in — check it, then tap “Book this appointment”." };
+            return { ok: true, jump: "sec-booktime", mode: "book", fills: fills2, message: "Filled the walk-in — check it, then tap “Book this appointment”." };
           }
           if (/\breferral\b/.test(t)){
             var nm3 = talkParseName(t);
@@ -726,9 +808,12 @@
         }
         function applyTalk(r){
           if (r.jump){
-            var sec = document.getElementById(r.jump);
-            if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+            goToSection(r.jump);
           }
+          // Talk fills that name a job also flip the book-time toggle to
+          // that side (Tony Dec 9, 2026) — a "block off" fill lands on
+          // the green side, a walk-in fill on the gold side.
+          if (r.mode) setBookMode(r.mode);
           // Setting switches Talk taps itself: single, reversible, and the
           // status line says what changed. Everything that creates, charges,
           // moves, cancels or deletes is only filled/opened — Sarah taps.
@@ -750,7 +835,7 @@
           }
           if (r.action === "calendar"){
             var cf = document.getElementById("calFrom"), ct = document.getElementById("calTo");
-            if (cf && ct && r.day){ cf.value = r.day; ct.value = r.day; loadCal(); }
+            if (cf && ct && r.day){ cf.value = r.day; ct.value = r.day; setCalView("range"); }
             return [];
           }
           if (r.action === "payments"){
@@ -900,7 +985,7 @@
             if (r.day && tries < 5){
               tries++;
               var cf = document.getElementById("calFrom"), ct = document.getElementById("calTo");
-              if (cf && ct && (cf.value !== r.day || ct.value !== r.day)){ cf.value = r.day; ct.value = r.day; loadCal(); }
+              if (cf && ct && (cf.value !== r.day || ct.value !== r.day)){ cf.value = r.day; ct.value = r.day; setCalView("range"); }
               setTimeout(attempt, 700);
               return;
             }
@@ -1173,9 +1258,170 @@
           return when.getTime() < Date.now();
         }
         var calBookings = {};
-        function loadTimesInto(sel, dateStr, serviceId, type){
+        var calView = "range"; // "range" = date range view, "all" = all upcoming appointments
+        var nextHighlightId = null; // booking id to outline + scroll to after a delete
+        var lastNavJumpAt = 0; // ms timestamp of the last section jump (goToSection) — competing scrolls defer to it
+        var jumpToken = 0; // increments per section jump — a newer jump cancels an older one's re-asserts
+        var UPCOMING_STATUSES = ["pending", "unpaid", "paid", "deposit-paid", "consultation"];
+        // Attention dots (Tony Dec 7, 2026): coloured dots next to the
+        // sections break the icon total down by kind — green = unread
+        // messages, blue = new bookings, amber = needs attention. The
+        // counts come from the counts poll (server breakdown) and from
+        // the lists themselves; they clear as the items are dealt with.
+        var sectionDots = { unread: 0, serverNew: 0, consultRequested: 0, finishDue: 0, needsOutcome: 0 };
+        // Bookings Sarah has already dealt with (any action tapped) —
+        // their "new" blue mark clears. This phone only.
+        var seenBookingsCache = null;
+        function seenBookingIds(){
+          if (seenBookingsCache) return seenBookingsCache;
+          try { seenBookingsCache = new Set(JSON.parse(localStorage.getItem("in2skin-seen-bookings") || "[]")); }
+          catch (e){ seenBookingsCache = new Set(); }
+          return seenBookingsCache;
+        }
+        function markBookingSeen(id){
+          try {
+            var arr = JSON.parse(localStorage.getItem("in2skin-seen-bookings") || "[]");
+            if (arr.indexOf(id) < 0){ arr.push(id); localStorage.setItem("in2skin-seen-bookings", JSON.stringify(arr.slice(-200))); }
+          } catch (e){}
+          if (seenBookingsCache) seenBookingsCache.add(id);
+        }
+        // A booking is "new" if it was created today (Toronto), is still
+        // upcoming, and Sarah hasn't acted on it yet.
+        function isNewBooking(b){
+          if (!b || !b.createdAt) return false;
+          if (UPCOMING_STATUSES.indexOf(b.status) < 0) return false;
+          var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+          var createdDay = new Date(b.createdAt).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+          if (createdDay !== today) return false;
+          return !seenBookingIds().has(b.id);
+        }
+        // A past booking still waiting for Completed / No-show.
+        function bookingNeedsOutcome(b){
+          return (b.status === "paid" || b.status === "deposit-paid" || b.status === "consultation" || b.status === "unpaid") && isPastBooking(b);
+        }
+        function dotHtml(kind, count, label){
+          if (!count) return "";
+          return '<span class="dot dot-' + kind + '" title="' + count + ' ' + label + '">' + count + '</span>';
+        }
+        function setDots(id, html){
+          var el = document.getElementById(id);
+          if (el) el.innerHTML = html;
+        }
+        // Blue dot count: new bookings she hasn't dealt with yet. The
+        // server counts today's new bookings; the ones already loaded
+        // here count only while still unseen, and any beyond the loaded
+        // range still count (she hasn't seen those either).
+        function blueDotCount(){
+          var inCal = 0, notSeen = 0;
+          Object.keys(calBookings || {}).forEach(function(id){
+            var b = calBookings[id];
+            if (!b || !b.createdAt) return;
+            var today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+            var createdDay = new Date(b.createdAt).toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+            if (createdDay === today && UPCOMING_STATUSES.indexOf(b.status) >= 0){
+              inCal++;
+              if (isNewBooking(b)) notSeen++;
+            }
+          });
+          return notSeen + Math.max(0, (sectionDots.serverNew || 0) - inCal);
+        }
+        function renderSectionDots(){
+          var cal = "";
+          var blue = blueDotCount();
+          if (blue > 0) cal += dotHtml("blue", blue, "new bookings");
+          var amberCal = (sectionDots.finishDue || 0) + (sectionDots.needsOutcome || 0);
+          if (amberCal > 0) cal += dotHtml("amber", amberCal, "need attention");
+          setDots("navDotsCalendar", cal);
+          setDots("headDotsCalendar", cal);
+          setDots("navDotsMessages", dotHtml("green", sectionDots.unread, "unread messages"));
+          setDots("headDotsMessages", dotHtml("green", sectionDots.unread, "unread messages"));
+          setDots("navDotsConsult", dotHtml("amber", sectionDots.consultRequested, "waiting for an answer"));
+          setDots("headDotsConsult", dotHtml("amber", sectionDots.consultRequested, "waiting for an answer"));
+          // The "What needs you" box uses these exact same numbers, so
+          // it can never disagree with the dots (Tony Dec 7, 2026).
+          renderNeedsBox(sectionDots.unread || 0, blue, sectionDots.consultRequested || 0, amberCal);
+        }
+        // "What needs you" (Tony Dec 7, 2026): one line per thing that
+        // needs Sarah, each a tap to open that section and jump to it.
+        // Finish checks live in their own box at the top of the page, so
+        // the attention line jumps to the Calendar, where the bookings
+        // needing an outcome are.
+        function needsLine(kind, count, label, secId){
+          return '<button type="button" class="needs-line" data-needs-goto="' + secId + '"><span class="dot dot-' + kind + '">' + count + '</span><span>' + count + ' ' + label + '</span><span class="go" aria-hidden="true">›</span></button>';
+        }
+        function renderNeedsBox(unread, blue, consult, attention){
+          var box = document.getElementById("needsBox");
+          if (!box) return;
+          var lines = "";
+          if (unread > 0) lines += needsLine("green", unread, unread === 1 ? "unread message" : "unread messages", "sec-messages");
+          if (blue > 0) lines += needsLine("blue", blue, blue === 1 ? "new booking" : "new bookings", "sec-calendar");
+          if (consult > 0) lines += needsLine("amber", consult, consult === 1 ? "consultation request waiting for an answer" : "consultation requests waiting for an answer", "sec-consult-requests");
+          if (attention > 0) lines += needsLine("amber", attention, attention === 1 ? "thing needs attention" : "things need attention", "sec-calendar");
+          if (!lines){
+            box.innerHTML = '<h2 style="font-size:1.2rem; margin:0 0 4px;">What needs you</h2><p style="margin:0; color:var(--ink-soft);">Nothing needs you right now.</p>';
+            return;
+          }
+          box.innerHTML = '<h2 style="font-size:1.2rem; margin:0 0 4px;">What needs you</h2>' + lines + '<p style="margin:8px 0 0; color:var(--ink-soft); font-size:.85rem;">Tap a line to jump to it.</p>';
+        }
+        // Collapsible sections (Tony Dec 7, 2026): every section starts
+        // closed under its heading; tapping the heading opens it, tapping
+        // again closes it. Nav taps, "What needs you" lines, Talk jumps
+        // and the alert banner all open the section before jumping to it,
+        // so Sarah never lands on a closed heading.
+        function setSectionOpen(sec, open){
+          if (!sec) return;
+          if (open) sec.classList.add("sec-open"); else sec.classList.remove("sec-open");
+          var h = sec.querySelector("h2");
+          if (h){
+            h.setAttribute("aria-expanded", open ? "true" : "false");
+            var chev = h.querySelector(".sec-chev");
+            if (chev) chev.textContent = open ? "▾" : "▸";
+          }
+        }
+        function openSection(id){
+          var sec = typeof id === "string" ? document.getElementById(id) : id;
+          if (!sec) return null;
+          setSectionOpen(sec, true);
+          return sec;
+        }
+        function goToSection(id){
+          var sec = openSection(id);
+          if (!sec) return null;
+          // Land exactly on the section top, and stay there (Tony
+          // Dec 9, 2026): a smooth scrollIntoView goes stale if
+          // anything above the section changes height while it
+          // animates — finish checks rendering, the alert banner,
+          // the needs box, the nav panel closing — and the page
+          // lands past the section (shrink above) or short of it
+          // (growth above). So jump instantly — behavior "instant",
+          // not "auto": the site CSS sets scroll-behavior:smooth,
+          // which makes "auto" animate too — then re-assert the
+          // position a few times while layout settles. A later jump
+          // cancels an earlier one's re-asserts, and any wheel /
+          // touch drag from Sarah cancels them too — her own scroll
+          // always wins. (glowMiss keeps its smooth centre scroll.)
+          lastNavJumpAt = Date.now();
+          var token = ++jumpToken;
+          sec.scrollIntoView({ behavior: "instant", block: "start" });
+          var cancelled = false;
+          var cancel = function(){ cancelled = true; };
+          window.addEventListener("wheel", cancel, { once: true, passive: true });
+          window.addEventListener("touchmove", cancel, { once: true, passive: true });
+          var tries = 0;
+          var reassert = function(){
+            if (cancelled || token !== jumpToken) return;
+            tries++;
+            var r = sec.getBoundingClientRect();
+            if (Math.abs(r.top - 150) > 2) sec.scrollIntoView({ behavior: "instant", block: "start" });
+            if (tries < 3) setTimeout(reassert, 300);
+            else { window.removeEventListener("wheel", cancel); window.removeEventListener("touchmove", cancel); }
+          };
+          setTimeout(reassert, 250);
+          return sec;
+        }
+        function loadTimesInto(sel, dateStr, serviceId, type, override){
           sel.innerHTML = '<option value="">Loading…</option>';
-          fetch("/api/availability?date=" + dateStr + "&service=" + encodeURIComponent(serviceId) + "&type=" + type)
+          fetch("/api/availability?date=" + dateStr + "&service=" + encodeURIComponent(serviceId) + "&type=" + type + (override ? "&overrideGap=1" : ""))
             .then(function(r){ return r.json(); })
             .then(function(j){
               if (!j.times || !j.times.length){ sel.innerHTML = '<option value="">No free times that day</option>'; return; }
@@ -1183,56 +1429,194 @@
             })
             .catch(function(){ sel.innerHTML = '<option value="">Could not load times</option>'; });
         }
-        function loadCal(){
-          fetch("/api/admin/bookings?from=" + calFrom.value + "&to=" + calTo.value)
+        // One booking row, shared by the date-range view and the
+        // all-appointments view — same details, same action buttons.
+        // The row for the next appointment after a delete gets the
+        // next-appt outline (see nextHighlightId).
+        function bookingRow(b, meetLink){
+          var needsOutcome = bookingNeedsOutcome(b);
+          var markClass = "";
+          var markDots = "";
+          if (isNewBooking(b)){ markClass += " attn-new"; markDots += '<span class="dot dot-blue row-dot" title="New booking"></span>'; }
+          if (needsOutcome){ markClass += " attn-needs"; markDots += '<span class="dot dot-amber row-dot" title="Needs an outcome"></span>'; }
+          var outcome = "";
+          if (b.status === "paid" || b.status === "deposit-paid" || b.status === "consultation" || b.status === "unpaid"){
+            outcome = ' <button class="btn btn-book btn-book-sm" type="button" data-outcome="complete" data-id="' + b.id + '">Completed</button>'
+              + ' <button class="btn btn-ghost btn-book-sm" type="button" data-outcome="no-show" data-id="' + b.id + '">No-show</button>';
+          }
+          var upcoming = UPCOMING_STATUSES.indexOf(b.status) >= 0;
+          var acts = "";
+          if (upcoming){
+            acts = ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="move" data-id="' + b.id + '">Move</button>'
+              + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="cancel" data-id="' + b.id + '">Cancel</button>'
+              + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="pay" data-id="' + b.id + '">Payment</button>';
+          }
+          if (b.status !== "cancelled"){
+            acts += ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="email" data-id="' + b.id + '">Email</button>';
+          }
+          acts += ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="delete" data-id="' + b.id + '">Delete</button>';
+          var hl = (b.id === nextHighlightId) ? " next-appt" : "";
+          // Cross-notification (Tony Dec 9, 2026): on the personal-time
+          // side, bookings in the shown range are flagged, so Sarah sees
+          // there is already an event at that time before she blocks it.
+          var flag = (typeof bookMode !== "undefined" && bookMode === "block")
+            ? ' <span class="flag-booking-here">Booking here</span>' : "";
+          return '<div class="after-item row-booking' + hl + markClass + '"><div>' + markDots + '<strong>' + fmtDate(b.date) + ' · ' + b.time + '</strong>' + flag + ' — ' + b.serviceName
+            + (b.forWhom === "friend"
+              ? ' · <strong>Paid by ' + b.name + ' for ' + (b.guestName || "?") + '</strong>'
+                + '<br/>Booker: <a href="tel:' + (b.phone || "").replace(/[^0-9+]/g, "") + '">' + b.phone + '</a> · <a href="mailto:' + b.email + '">' + b.email + '</a>'
+                + '<br/>Guest: <a href="tel:' + (b.guestPhone || "").replace(/[^0-9+]/g, "") + '">' + (b.guestPhone || "—") + '</a>' + (b.guestEmail ? ' · <a href="mailto:' + b.guestEmail + '">' + b.guestEmail + '</a>' : ' · <strong style="color:#7A3B2E;">No email for ' + (b.guestName || "guest") + ' — studio phones them</strong>')
+              : ' · ' + (b.guestName || b.name) + ' · ' + b.phone + ' · ' + b.email)
+            + ' · <em>' + b.status + '</em>' + (b.type === "after" ? ' · Private Hours' : '')
+            + (b.giftCode ? ' · gift ' + b.giftCode : '')
+            + (b.referredBy ? ' · referred by ' + b.referredBy : '')
+            + ((b.balanceDueCents || 0) > 0 ? ' · <strong style="color:#7A3B2E;">owes ' + money(b.balanceDueCents) + '</strong>' : '')
+            + (b.paymentMethod ? ' · paid by ' + b.paymentMethod : '')
+            + (b.status === "pending" && b.checkoutUrl ? ' · <a href="' + b.checkoutUrl + '" target="_blank" rel="noopener">card link sent</a>' : '')
+            + (b.service === "consultation" && b.format === "video" && upcoming && (b.meetLink || meetLink) ? ' · <a href="' + (b.meetLink || meetLink) + '" target="_blank" rel="noopener">Join video call</a>' : '')
+            + (b.giftAppliedCents > 0 && b.giftKind === "consult-credit" ? ' · <strong>' + money(b.giftAppliedCents) + ' consultation credit applied</strong>' : '')
+            + (b.consultCreditCode ? ' · consult credit <strong>' + b.consultCreditCode + '</strong> (' + money(b.consultCreditCents || 0) + ')' : '')
+            + (needsOutcome ? ' · <strong style="color:#7A3B2E;">Needs outcome — did they show up?</strong>' : '')
+            + '</div><div style="margin-top:8px;">' + outcome + acts + '</div><div class="act-slot" data-slot="' + b.id + '"></div></div>';
+        }
+        // Blocks, merged into the calendar (Tony Dec 9, 2026): the
+        // calendar shows personal blocked time as well as bookings.
+        // calBlocks is the cache from the settings fetch; fetchCalBlocks
+        // refreshes it (same endpoint loadSettings uses).
+        var calBlocks = [];
+        function fetchCalBlocks(){
+          return fetch("/api/admin/data?view=settings")
+            .then(function(r){ return r.json(); })
+            .then(function(j){ calBlocks = Array.isArray(j.blocks) ? j.blocks : []; return calBlocks; })
+            .catch(function(){ return calBlocks; });
+        }
+        // Sort key for a block: real date + start time.
+        function blockWhen(bk){
+          var p = (bk.date || "").split("-");
+          if (p.length !== 3 || bk.startMin == null) return Infinity;
+          return new Date(+p[0], +p[1]-1, +p[2], Math.floor(bk.startMin / 60), bk.startMin % 60).getTime();
+        }
+        function blockRow(bk){
+          return '<div class="after-item row-block"><div><strong>Blocked off</strong> — ' + fmtDate(bk.date) + ' · ' + bk.startLabel + '–' + bk.endLabel + (bk.reason ? ' — ' + esc(bk.reason) : '') + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-blk-del="' + bk.id + '">Remove block</button></div></div>';
+        }
+        // One chronological list of calendar row HTML: bookings plus the
+        // blocks that pass blockOk, soonest first.
+        function calRows(list, meetLink, blockOk){
+          var rows = (list || []).map(function(b){
+            calBookings[b.id] = b;
+            return { when: bookingWhen(b), html: bookingRow(b, meetLink) };
+          });
+          (calBlocks || []).filter(blockOk || function(){ return true; }).forEach(function(bk){
+            rows.push({ when: blockWhen(bk), html: blockRow(bk) });
+          });
+          rows.sort(function(a, b){ return a.when - b.when; });
+          return rows.map(function(r){ return r.html; }).join("");
+        }
+        // Bookings for a wide window (today → 180 days out), same endpoint
+        // the calendar already uses — no new server route. Used by the
+        // all-appointments view and to find the next appointment after
+        // a delete.
+        function fetchUpcomingWide(){
+          var today = todayKey();
+          var to = new Date(); to.setDate(to.getDate() + 180);
+          var toStr = to.getFullYear() + "-" + String(to.getMonth()+1).padStart(2,"0") + "-" + String(to.getDate()).padStart(2,"0");
+          return fetch("/api/admin/bookings?from=" + today + "&to=" + toStr)
             .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
             .then(function(res){
+              if (!res.ok) throw new Error(res.j.error || "Could not load bookings.");
+              return { list: res.j.bookings || [], meetLink: res.j.meetLink || null };
+            });
+        }
+        // Sort key for a booking: real date+time. (The server sorts times
+        // as strings, so "11:00 AM" would come before "9:00 AM" — for
+        // "next appointment" we need true chronological order.)
+        function bookingWhen(b){
+          var m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(b.time || "");
+          var p = (b.date || "").split("-");
+          if (!m || p.length !== 3) return Infinity;
+          var h = (+m[1]) % 12; if (m[3].toUpperCase() === "PM") h += 12;
+          return new Date(+p[0], +p[1]-1, +p[2], h, +m[2]).getTime();
+        }
+        // The soonest upcoming appointment in a list (not past, not
+        // cancelled/completed/no-show), optionally skipping one id.
+        function findNextAppointment(list, excludeId){
+          var upcoming = (list || []).filter(function(b){
+            return b.id !== excludeId && UPCOMING_STATUSES.indexOf(b.status) >= 0 && !isPastBooking(b);
+          });
+          upcoming.sort(function(a, b){ return bookingWhen(a) - bookingWhen(b); });
+          return upcoming.length ? upcoming[0] : null;
+        }
+        // All upcoming appointments, soonest first — the "All appointments"
+        // view. Renders into the same #calList with the same row buttons,
+        // so move/cancel/pay/email/delete all work exactly as in the
+        // date-range view. Pass a { list, meetLink } from fetchUpcomingWide
+        // to reuse data already fetched (e.g. right after a delete).
+        function loadAllAppointments(cached){
+          var render = function(list, meetLink){
+            calBookings = {};
+            var upcoming = (list || []).filter(function(b){ return UPCOMING_STATUSES.indexOf(b.status) >= 0 && !isPastBooking(b); });
+            upcoming.sort(function(a, b){ return bookingWhen(a) - bookingWhen(b); });
+            var today = todayKey();
+            var html = calRows(upcoming, meetLink, function(bk){ return bk.date >= today; });
+            var head = upcoming.length
+              ? "<p style='color:var(--ink-soft);'>" + upcoming.length + (upcoming.length === 1 ? " upcoming appointment" : " upcoming appointments") + " — soonest first.</p>"
+              : "";
+            document.getElementById("calList").innerHTML = (head + html) || "<p style='color:var(--ink-soft);'>No upcoming appointments.</p>";
+            scrollToNextHighlight();
+            renderSectionDots();
+          };
+          if (cached){ fetchCalBlocks().then(function(){ render(cached.list || [], cached.meetLink || null); }); return; }
+          Promise.all([fetchUpcomingWide(), fetchCalBlocks()]).then(function(parts){ render(parts[0].list, parts[0].meetLink); })
+            .catch(function(){ msg.textContent = "Could not load bookings — check your connection."; });
+        }
+        // After a delete, jump to the highlighted next appointment's row.
+        // Clears the highlight so later reloads don't keep jumping.
+        function scrollToNextHighlight(){
+          if (!nextHighlightId) return;
+          // A section jump just happened — the user's jump wins; never
+          // yank the view to a row right after it (Tony Dec 9, 2026).
+          // The highlight is cleared either way so later loads don't
+          // keep jumping.
+          if (Date.now() - lastNavJumpAt < 1500){ nextHighlightId = null; return; }
+          var slot = document.querySelector('[data-slot="' + nextHighlightId + '"]');
+          var row = slot ? slot.closest(".after-item") : null;
+          if (row) row.scrollIntoView();
+          nextHighlightId = null;
+        }
+        // Switch the calendar between the date-range view and the
+        // all-appointments view. Talk commands that name a day always
+        // force the range view (see the "calendar" action + talkResolveBooking).
+        function setCalView(view){
+          calView = view;
+          document.getElementById("calViewRange").setAttribute("aria-pressed", view === "range" ? "true" : "false");
+          document.getElementById("calViewAll").setAttribute("aria-pressed", view === "all" ? "true" : "false");
+          document.getElementById("calRangeRow").style.display = view === "range" ? "" : "none";
+          loadCal();
+        }
+        function loadCal(){
+          if (calView === "all"){ loadAllAppointments(); return; }
+          Promise.all([
+            fetch("/api/admin/bookings?from=" + calFrom.value + "&to=" + calTo.value)
+              .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); }),
+            fetchCalBlocks()
+          ])
+            .then(function(parts){
+              var res = parts[0];
               if (!res.ok){ msg.textContent = res.j.error || "Could not load bookings."; return; }
               calBookings = {};
-              var rows = res.j.bookings.map(function(b){
-                calBookings[b.id] = b;
-                var needsOutcome = (b.status === "paid" || b.status === "deposit-paid" || b.status === "consultation" || b.status === "unpaid") && isPastBooking(b);
-                var outcome = "";
-                if (b.status === "paid" || b.status === "deposit-paid" || b.status === "consultation" || b.status === "unpaid"){
-                  outcome = ' <button class="btn btn-book btn-book-sm" type="button" data-outcome="complete" data-id="' + b.id + '">Completed</button>'
-                    + ' <button class="btn btn-ghost btn-book-sm" type="button" data-outcome="no-show" data-id="' + b.id + '">No-show</button>';
-                }
-                var upcoming = ["pending", "unpaid", "paid", "deposit-paid", "consultation"].indexOf(b.status) >= 0;
-                var acts = "";
-                if (upcoming){
-                  acts = ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="move" data-id="' + b.id + '">Move</button>'
-                    + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="cancel" data-id="' + b.id + '">Cancel</button>'
-                    + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="pay" data-id="' + b.id + '">Payment</button>';
-                }
-                if (b.status !== "cancelled"){
-                  acts += ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="email" data-id="' + b.id + '">Email</button>';
-                }
-                acts += ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="delete" data-id="' + b.id + '">Delete</button>';
-                return '<div class="after-item"><div><strong>' + fmtDate(b.date) + ' · ' + b.time + '</strong> — ' + b.serviceName
-                  + (b.forWhom === "friend"
-                    ? ' · <strong>Paid by ' + b.name + ' for ' + (b.guestName || "?") + '</strong>'
-                      + '<br/>Booker: <a href="tel:' + (b.phone || "").replace(/[^0-9+]/g, "") + '">' + b.phone + '</a> · <a href="mailto:' + b.email + '">' + b.email + '</a>'
-                      + '<br/>Guest: <a href="tel:' + (b.guestPhone || "").replace(/[^0-9+]/g, "") + '">' + (b.guestPhone || "—") + '</a>' + (b.guestEmail ? ' · <a href="mailto:' + b.guestEmail + '">' + b.guestEmail + '</a>' : ' · <strong style="color:#7A3B2E;">No email for ' + (b.guestName || "guest") + ' — studio phones them</strong>')
-                    : ' · ' + (b.guestName || b.name) + ' · ' + b.phone + ' · ' + b.email)
-                  + ' · <em>' + b.status + '</em>' + (b.type === "after" ? ' · Private Hours' : '')
-                  + (b.giftCode ? ' · gift ' + b.giftCode : '')
-                  + (b.referredBy ? ' · referred by ' + b.referredBy : '')
-                  + ((b.balanceDueCents || 0) > 0 ? ' · <strong style="color:#7A3B2E;">owes ' + money(b.balanceDueCents) + '</strong>' : '')
-                  + (b.paymentMethod ? ' · paid by ' + b.paymentMethod : '')
-                  + (b.status === "pending" && b.checkoutUrl ? ' · <a href="' + b.checkoutUrl + '" target="_blank" rel="noopener">card link sent</a>' : '')
-                  + (b.service === "consultation" && b.format === "video" && upcoming && (b.meetLink || res.j.meetLink) ? ' · <a href="' + (b.meetLink || res.j.meetLink) + '" target="_blank" rel="noopener">Join video call</a>' : '')
-                  + (b.giftAppliedCents > 0 && b.giftKind === "consult-credit" ? ' · <strong>' + money(b.giftAppliedCents) + ' consultation credit applied</strong>' : '')
-                  + (b.consultCreditCode ? ' · consult credit <strong>' + b.consultCreditCode + '</strong> (' + money(b.consultCreditCents || 0) + ')' : '')
-                  + (needsOutcome ? ' · <strong style="color:#7A3B2E;">Needs outcome — did they show up?</strong>' : '')
-                  + '</div><div style="margin-top:8px;">' + outcome + acts + '</div><div class="act-slot" data-slot="' + b.id + '"></div></div>';
-              });
-              document.getElementById("calList").innerHTML = rows.length ? rows.join("") : "<p style='color:var(--ink-soft);'>No bookings in this range.</p>";
+              var from = calFrom.value, to = calTo.value;
+              var html = calRows(res.j.bookings, res.j.meetLink, function(bk){ return bk.date >= from && bk.date <= to; });
+              document.getElementById("calList").innerHTML = html || "<p style='color:var(--ink-soft);'>No bookings in this range.</p>";
+              scrollToNextHighlight();
+              sectionDots.needsOutcome = res.j.bookings.filter(function(b){ return bookingNeedsOutcome(b); }).length;
+              renderSectionDots();
             })
             .catch(function(){ msg.textContent = "Could not load bookings — check your connection."; });
         }
         function closePanels(){ document.querySelectorAll(".act-slot").forEach(function(s){ s.innerHTML = ""; }); }
         function openPanel(id, html){
           closePanels();
+          hideDeleteProof(); // a new action dismisses the old delete proof
           var slot = document.querySelector('[data-slot="' + id + '"]');
           if (slot) slot.innerHTML = html;
         }
@@ -1256,6 +1640,40 @@
             + '<p class="sub">' + label + '<br>It won\'t come back.</p>'
             + '<p><button class="btn btn-book" type="button" data-del-yes="' + b.id + '">Yes, delete it</button> '
             + '<button class="btn btn-ghost" type="button" data-del-no="' + b.id + '">Keep it</button> <span id="delMsg" style="color:#7A3B2E;"></span></p></div>';
+        }
+        // Delete proof (Tony Dec 7, 2026): after a booking is deleted,
+        // Sarah sees exactly what went and what is next, in the calendar
+        // area where she is looking. It stays until she dismisses it or
+        // opens another action panel — it is NOT cleared by loadCal, so a
+        // calendar reload never wipes it.
+        function deleteLabel(b){
+          if (!b) return "The booking";
+          return b.serviceName + " · " + fmtDate(b.date) + " " + b.time + " · " + (b.guestName || b.name || "");
+        }
+        function showDeleteProof(deleted){
+          var box = document.getElementById("delProof");
+          box.innerHTML = '<div class="del-proof"><strong>Deleted:</strong> ' + deleteLabel(deleted)
+            + '<br><span id="delProofNext">Finding your next appointment…</span>'
+            + '<br><button class="btn btn-ghost btn-book-sm" type="button" data-del-proof-dismiss>Dismiss</button></div>';
+          box.style.display = "block";
+        }
+        function updateDeleteProofNext(next){
+          var el = document.getElementById("delProofNext");
+          if (!el) return;
+          if (next){
+            el.innerHTML = '<strong>Next appointment:</strong> ' + fmtDate(next.date) + ' ' + next.time + ' — ' + next.serviceName + ' · ' + (next.guestName || next.name || "");
+          } else {
+            el.textContent = "No more appointments booked.";
+          }
+        }
+        function updateDeleteProofError(){
+          var el = document.getElementById("delProofNext");
+          if (el) el.textContent = "Could not check what is next — refresh the page to see the calendar.";
+        }
+        function hideDeleteProof(){
+          var box = document.getElementById("delProof");
+          box.style.display = "none";
+          box.innerHTML = "";
         }
         function emailPanel(b){
           return '<div class="act-panel"><h3 style="margin:0 0 6px;">Email — ' + (b.guestName || b.name) + '</h3>'
@@ -1282,11 +1700,17 @@
             .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); });
         }
         document.getElementById("calLoad").addEventListener("click", loadCal);
+        document.getElementById("calViewRange").addEventListener("click", function(){ if (calView !== "range") setCalView("range"); });
+        document.getElementById("calViewAll").addEventListener("click", function(){ if (calView !== "all") setCalView("all"); });
+        document.getElementById("delProof").addEventListener("click", function(ev){
+          if (ev.target.closest("[data-del-proof-dismiss]")) hideDeleteProof();
+        });
         document.getElementById("calList").addEventListener("click", function(ev){
           var outBtn = ev.target.closest("[data-outcome]");
           if (outBtn){
             var action = outBtn.getAttribute("data-outcome");
             var id = outBtn.getAttribute("data-id");
+            markBookingSeen(id);
             outBtn.disabled = true;
             postAdmin({ view:"bookings", action: action, bookingId: id })
               .then(function(res){
@@ -1301,6 +1725,7 @@
           if (actBtn){
             var b = calBookings[actBtn.getAttribute("data-id")];
             if (!b) return;
+            markBookingSeen(b.id);
             var kind = actBtn.getAttribute("data-act");
             if (kind === "move"){
               openPanel(b.id, movePanel(b));
@@ -1332,12 +1757,33 @@
           var delYes = ev.target.closest("[data-del-yes]");
           if (delYes){
             var did = delYes.getAttribute("data-del-yes");
+            var deleted = calBookings[did] || null;
             delYes.disabled = true;
             postAdmin({ view:"bookings", action:"delete", bookingId: did })
               .then(function(res){
                 if (!res.ok){ var dm = document.getElementById("delMsg"); if (dm) dm.textContent = res.j.error || "Could not delete the booking."; delYes.disabled = false; return; }
                 msg.textContent = "Booking deleted.";
-                loadCal(); loadPayments();
+                // Proof first: name what went, then find what is next.
+                showDeleteProof(deleted);
+                fetchUpcomingWide().then(function(r){
+                  var next = findNextAppointment(r.list, did);
+                  updateDeleteProofNext(next);
+                  nextHighlightId = next ? next.id : null;
+                  if (calView === "all"){
+                    loadAllAppointments(r);
+                  } else if (next && (next.date < calFrom.value || next.date > calTo.value)){
+                    // Next appointment is outside the shown range — jump
+                    // the calendar to its day so Sarah sees it.
+                    calFrom.value = next.date; calTo.value = next.date;
+                    loadCal();
+                  } else {
+                    loadCal();
+                  }
+                  loadPayments();
+                }).catch(function(){
+                  updateDeleteProofError();
+                  loadCal(); loadPayments();
+                });
               })
               .catch(function(){ var dm2 = document.getElementById("delMsg"); if (dm2) dm2.textContent = "Could not delete the booking — check your connection."; delYes.disabled = false; });
             return;
@@ -1456,7 +1902,9 @@
               var el = document.getElementById("consultReqList");
               if (!res.ok){ el.textContent = res.j.error || "Could not load requests."; return; }
               var rows = (res.j.requests || []).map(function(q){
-                var body = '<div class="after-item"><div><strong>' + q.name + '</strong> — ' + (q.serviceName || "Consultation") + ' · ' + fmtDate(q.date) + ' at ' + q.time + ' · ' + q.phone + ' · ' + q.email
+                var attn = q.status === "requested" ? ' attn-needs' : '';
+                var attnDot = q.status === "requested" ? '<span class="dot dot-amber row-dot" title="Waiting for an answer"></span>' : '';
+                var body = '<div class="after-item' + attn + '"><div>' + attnDot + '<strong>' + q.name + '</strong> — ' + (q.serviceName || "Consultation") + ' · ' + fmtDate(q.date) + ' at ' + q.time + ' · ' + q.phone + ' · ' + q.email
                   + ' · <em>' + q.status + '</em>' + (q.bookingId ? ' · booked' : '') + '</div>';
                 if (q.status === "requested"){
                   body += '<div style="margin-top:8px;"><label style="font-size:13px;">Day <input type="date" id="crqDate-' + q.id + '" value="' + q.date + '"></label> <label style="font-size:13px;">Time <input type="text" id="crqTime-' + q.id + '" value="' + q.time + '" style="width:90px;"></label> <button class="btn btn-book btn-book-sm" type="button" data-crq-accept="' + q.id + '">Say yes — book it</button>'
@@ -1466,6 +1914,8 @@
                 return body + '</div>';
               });
               el.innerHTML = rows.length ? rows.join("") : "<p style='color:var(--ink-soft);'>No consultation requests.</p>";
+              sectionDots.consultRequested = (res.j.requests || []).filter(function(q){ return q.status === "requested"; }).length;
+              renderSectionDots();
             })
             .catch(function(){ document.getElementById("consultReqList").textContent = "Could not load requests — check your connection."; });
         }
@@ -1490,7 +1940,7 @@
               var m = document.getElementById("crqMsg-" + id);
               if (!res.ok){ if (m) m.textContent = res.j.error || "Could not save."; btn.disabled = false; return; }
               msg.textContent = action === "accept" ? "Consultation booked — the client got a $30 card link." : "Request declined — the client was told.";
-              loadConsultRequests(); loadCal();
+              loadConsultRequests(); loadCal(); checkAlerts();
             })
             .catch(function(){ var m = document.getElementById("crqMsg-" + id); if (m) m.textContent = "Could not save — check your connection."; btn.disabled = false; });
         });
@@ -1735,12 +2185,16 @@
               var rows = res.j.messages.map(function(m){
                 msgRecords[m.id] = m;
                 var tel = (m.phone || "").replace(/[^0-9+]/g, "");
-                return '<div class="after-item"' + (m.read ? ' style="opacity:.65;"' : '') + '><div><strong>' + esc(m.name) + '</strong> · <a href="tel:' + tel + '">' + esc(m.phone) + '</a> · ' + fmtMsgTime(m.receivedAt)
+                var mark = m.read ? '' : ' attn-msg';
+                var markDot = m.read ? '' : '<span class="dot dot-green row-dot" title="Unread message"></span>';
+                return '<div class="after-item' + mark + '"' + (m.read ? ' style="opacity:.65;"' : '') + '><div>' + markDot + '<strong>' + esc(m.name) + '</strong> · <a href="tel:' + tel + '">' + esc(m.phone) + '</a> · ' + fmtMsgTime(m.receivedAt)
                   + '<br/>' + esc(m.reason || "No reason given.")
                   + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-msg-read="' + m.id + '" data-read="' + (m.read ? "false" : "true") + '">' + (m.read ? "Mark unread" : "Mark read") + '</button>'
                   + ' <button class="btn btn-ghost btn-book-sm" type="button" data-msg-del="' + m.id + '">Delete</button></div><div class="act-slot" data-slot="msg-' + m.id + '"></div></div>';
               });
               document.getElementById("msgList").innerHTML = rows.length ? rows.join("") : "<p style='color:var(--ink-soft);'>No messages yet — when the assistant takes one, it shows up here.</p>";
+              sectionDots.unread = (res.j.messages || []).filter(function(m){ return !m.read; }).length;
+              renderSectionDots();
             })
             .catch(function(){ document.getElementById("msgList").textContent = "Could not load messages — check your connection."; });
         }
@@ -1748,7 +2202,7 @@
           var readBtn = ev.target.closest("[data-msg-read]");
           if (readBtn){
             postAdmin({ view:"messages", action:"read", id: readBtn.getAttribute("data-msg-read"), read: readBtn.getAttribute("data-read") === "true" })
-              .then(function(){ loadMessages(); });
+              .then(function(){ loadMessages(); checkAlerts(); });
             return;
           }
           var yesBtn = ev.target.closest("[data-msg-yes]");
@@ -1759,7 +2213,7 @@
               .then(function(res){
                 if (!res.ok){ var ym = document.getElementById("msgDelMsg"); if (ym) ym.textContent = res.j.error || "Could not delete the message."; yesBtn.disabled = false; return; }
                 msg.textContent = "Message deleted.";
-                loadMessages();
+                loadMessages(); checkAlerts();
               })
               .catch(function(){ var ym2 = document.getElementById("msgDelMsg"); if (ym2) ym2.textContent = "Could not delete the message — check your connection."; yesBtn.disabled = false; });
             return;
@@ -1799,7 +2253,6 @@
         var alertConfigured = false;
         var vapidKey = null;
         var lastPollAt = new Date().toISOString();
-        var newSinceOpen = 0;
 
         function chimeOn(){ try { return localStorage.getItem("in2skin-chime") !== "off"; } catch (e){ return true; } }
         function setChimeLabel(){ if (chimeBtn){ chimeBtn.textContent = chimeOn() ? "Sound: on" : "Sound: off"; chimeBtn.setAttribute("aria-pressed", chimeOn() ? "true" : "false"); } }
@@ -1906,7 +2359,7 @@
           if (!due.length){ box.innerHTML = ""; return; }
           box.innerHTML = due.map(function(c){
             return '<div style="background:var(--cream); border:2px solid var(--gold); border-radius:8px; padding:12px; margin-bottom:10px;">'
-              + '<strong>Finished with your appointment?</strong><br>'
+              + '<span class="dot dot-amber row-dot" title="Needs attention"></span><strong>Finished with your appointment?</strong><br>'
               + esc(c.serviceLabel) + ' — ' + esc(c.name) + ', ' + esc(c.time)
               + '<br><span style="color:var(--ink-soft);">Tap Done and the room is free — the next booking can start an hour from now.</span>'
               + '<div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">'
@@ -1945,10 +2398,21 @@
               if (typeof j.pushConfigured === "boolean") alertConfigured = j.pushConfigured;
               if (j.vapidPublicKey) vapidKey = j.vapidPublicKey;
               lastPollAt = new Date().toISOString();
+              // Icon number = total needing attention (Tony Dec 7, 2026):
+              // unread messages + today's events, from the server — so it
+              // is accurate on first load, not just arrivals since the
+              // page opened. The coloured dots break it down by kind.
+              if (typeof j.badge === "number") setBadge(j.badge);
+              if (j.badgeBreakdown){
+                sectionDots.unread = j.badgeBreakdown.unreadMessages || 0;
+                sectionDots.serverNew = j.badgeBreakdown.newBookings || 0;
+              } else if (typeof j.unreadMessages === "number"){
+                sectionDots.unread = j.unreadMessages;
+              }
+              sectionDots.finishDue = (j.finishChecks || []).length;
+              renderSectionDots();
               var fresh = j.events || [];
               if (fresh.length){
-                newSinceOpen += fresh.length;
-                setBadge(newSinceOpen);
                 playChime();
                 showAlertBanner(fresh[0]);
                 loadMessages(); loadPayments(); loadWeek(); loadCal();
@@ -2019,8 +2483,9 @@
           });
         }
         // Register the worker early so it is ready when pop-ups are
-        // turned on; opening the dashboard clears the icon counter —
-        // she is looking at it.
+        // turned on. The icon number is NOT cleared on open any more
+        // (Tony Dec 7, 2026) — it shows the total needing attention,
+        // and the first poll below sets it.
         if ("serviceWorker" in navigator){
           navigator.serviceWorker.register("/admin/sw.js").catch(function(){});
           navigator.serviceWorker.ready.then(function(reg){
@@ -2030,7 +2495,41 @@
         } else {
           refreshAlertButtons();
         }
-        setBadge(0);
+        // Collapsible sections init (Tony Dec 7, 2026): wrap each
+        // section's body, start closed, heading taps toggle. The
+        // "What needs you" lines and the alert banner's View link open
+        // their section too.
+        document.querySelectorAll(".dash-sec").forEach(function(sec){
+          var h = sec.querySelector("h2");
+          if (!h) return;
+          var body = document.createElement("div");
+          body.className = "sec-body";
+          while (sec.children.length > 1) body.appendChild(sec.children[1]);
+          sec.appendChild(body);
+          var chev = document.createElement("span");
+          chev.className = "sec-chev";
+          chev.setAttribute("aria-hidden", "true");
+          chev.textContent = "▸";
+          h.insertBefore(chev, h.firstChild);
+          h.setAttribute("role", "button");
+          h.setAttribute("tabindex", "0");
+          h.setAttribute("aria-expanded", "false");
+          var toggle = function(){ setSectionOpen(sec, !sec.classList.contains("sec-open")); };
+          h.addEventListener("click", toggle);
+          h.addEventListener("keydown", function(ev){
+            if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); toggle(); }
+          });
+        });
+        document.getElementById("needsBox").addEventListener("click", function(ev){
+          var b = ev.target.closest ? ev.target.closest("[data-needs-goto]") : null;
+          if (!b) return;
+          goToSection(b.getAttribute("data-needs-goto"));
+        });
+        document.addEventListener("click", function(ev){
+          var a = ev.target.closest ? ev.target.closest('a[href^="#sec-"]') : null;
+          if (!a) return;
+          openSection(a.getAttribute("href").slice(1));
+        });
         checkAlerts();
         setInterval(checkAlerts, 30000);
 
@@ -2103,6 +2602,8 @@
             .then(function(res){
               if (!res.ok){ document.getElementById("gapMsg").textContent = res.j.error || "Could not load settings."; return; }
               gapCurrent = res.j.bufferMins;
+              // Keep the calendar's block cache warm (same data as #blkList).
+              calBlocks = Array.isArray(res.j.blocks) ? res.j.blocks : [];
               var meetInput = document.getElementById("meetLink");
               if (meetInput) meetInput.value = res.j.meetLink || "";
               // ---- Google connection (video consult links) ----
@@ -2236,11 +2737,20 @@
             body: JSON.stringify({ view:"settings", action:"block-add", date: date, start: start, end: end, reason: document.getElementById("blkReason").value.trim() }) })
             .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
             .then(function(res){
-              if (!res.ok){ m.textContent = res.j.error || "Could not save the block."; return; }
-              m.textContent = res.j.overlapping
-                ? "Blocked off — note: " + res.j.overlapping + " booking(s) already sit in that window; they stay, only new bookings are stopped."
-                : "Blocked off — no new bookings in that window.";
-              loadSettings();
+              if (!res.ok){
+                // Conflict rule (Tony Dec 9, 2026): the server refuses
+                // (409) when a booking sits in the window, and names
+                // it — cancel that appointment first, then block.
+                if (res.j && res.j.overlapping && res.j.overlapping.length){
+                  var names = res.j.overlapping.map(function(o){ return (o.name || "A client") + " — " + (o.service || "appointment") + " at " + o.time; }).join("; ");
+                  m.textContent = "Can't block this off — there's already a booking in that time: " + names + ". Cancel the appointment first, then block the time.";
+                } else {
+                  m.textContent = res.j.error || "Could not save the block.";
+                }
+                return;
+              }
+              m.textContent = "Blocked off — no new bookings in that window.";
+              loadSettings(); loadCal();
             })
             .catch(function(){ m.textContent = "Could not save — check your connection."; });
         });
@@ -2249,9 +2759,52 @@
           if (!btn) return;
           fetch("/api/admin/data", { method:"POST", headers:{ "Content-Type":"application/json" },
             body: JSON.stringify({ view:"settings", action:"block-remove", id: btn.getAttribute("data-blk-del") }) })
-            .then(function(){ loadSettings(); });
+            .then(function(){ loadSettings(); loadCal(); });
+        });
+        // Same remove-block button, on the calendar's block rows.
+        document.getElementById("calList").addEventListener("click", function(ev){
+          var btn = ev.target.closest("[data-blk-del]");
+          if (!btn) return;
+          fetch("/api/admin/data", { method:"POST", headers:{ "Content-Type":"application/json" },
+            body: JSON.stringify({ view:"settings", action:"block-remove", id: btn.getAttribute("data-blk-del") }) })
+            .then(function(){ loadSettings(); loadCal(); });
         });
         loadSettings();
+
+        // ---- book-time toggle (Tony Dec 9, 2026) ----
+        // One switch: "Book an appointment" (gold) or "Block off my
+        // time" (bright green). The WHOLE active area follows it — the
+        // form section and the calendar take the gold look on the
+        // booking side and the bright green look on the personal-time
+        // side, so Sarah can tell which side she is on from the colour
+        // of the whole section in front of her, not just the buttons.
+        var bookMode = "book";
+        function setBookMode(mode, skipReload){
+          bookMode = mode === "block" ? "block" : "book";
+          var sec = document.getElementById("sec-booktime");
+          var cal = document.getElementById("sec-calendar");
+          [sec, cal].forEach(function(s){ if (!s) return; s.classList.remove("mode-book", "mode-block"); s.classList.add("mode-" + bookMode); });
+          var bb = document.getElementById("modeBookBtn"), gb = document.getElementById("modeBlockBtn");
+          if (bb) bb.setAttribute("aria-pressed", String(bookMode === "book"));
+          if (gb) gb.setAttribute("aria-pressed", String(bookMode === "block"));
+          var title = document.getElementById("bookModeTitle"), sub = document.getElementById("bookModeSub");
+          if (bookMode === "book"){
+            if (title) title.textContent = "Book an appointment for a client";
+            if (sub) sub.textContent = "Book a client yourself — same prices, same gift / referral rules as online booking.";
+          } else {
+            if (title) title.textContent = "Block off my own time";
+            if (sub) sub.textContent = "The studio is closed in this window — nobody can book in. A time with a booking in it can't be blocked off until that booking is cancelled.";
+          }
+          var bp = document.getElementById("bookPane"), kp = document.getElementById("blockPane");
+          if (bp) bp.hidden = bookMode !== "book";
+          if (kp) kp.hidden = bookMode !== "block";
+          var cl = document.getElementById("calModeLabel");
+          if (cl) cl.textContent = bookMode === "book" ? "— client bookings" : "— my time off";
+          if (!skipReload) loadCal();
+        }
+        document.getElementById("modeBookBtn").addEventListener("click", function(){ openSection("sec-booktime"); setBookMode("book"); });
+        document.getElementById("modeBlockBtn").addEventListener("click", function(){ openSection("sec-booktime"); setBookMode("block"); });
+        setBookMode("book", true);
 
         // ---- walk-in booking ----
         function loadCatalog(){
@@ -2272,7 +2825,9 @@
           var type = document.getElementById("wkType").value;
           syncWalkConsultUI();
           if (!date || !svc){ sel.innerHTML = '<option value="">Pick a day first</option>'; return; }
-          loadTimesInto(sel, date, svc, type);
+          // Override on: the time list also offers gap-blocked times
+          // (the server only lists them for a signed-in admin).
+          loadTimesInto(sel, date, svc, type, document.getElementById("wkOverride").checked);
         }
         // Consultation walk-ins (Tony Nov 19, 2026): evening/early
         // morning costs no extra, and the client's email is required
@@ -2291,6 +2846,7 @@
           if (emailLabel) emailLabel.textContent = isConsult && document.getElementById("wkFormat").value !== "in-person" ? "Client's email (required — the video link goes here)" : "Client's email";
         }
         ["wkDate", "wkService", "wkType", "wkFormat"].forEach(function(id){ document.getElementById(id).addEventListener("change", refreshWalkTimes); });
+        document.getElementById("wkOverride").addEventListener("change", refreshWalkTimes);
         var wkTomorrow = new Date(); wkTomorrow.setDate(wkTomorrow.getDate() + 1);
         document.getElementById("wkDate").value = wkTomorrow.getFullYear() + "-" + String(wkTomorrow.getMonth()+1).padStart(2,"0") + "-" + String(wkTomorrow.getDate()).padStart(2,"0");
         loadCatalog();
@@ -2310,6 +2866,7 @@
             giftCode: document.getElementById("wkGift").value.trim(),
             referredBy: document.getElementById("wkRef").value.trim(),
             payment: document.getElementById("wkPay").value,
+            overrideGap: document.getElementById("wkOverride").checked,
           };
           if (!body.name){ err.textContent = "Please add the client's name."; glowMiss(document.getElementById("wkName")); return; }
           if (!body.phone){ err.textContent = "Please add the client's phone."; glowMiss(document.getElementById("wkPhone")); return; }

@@ -106,18 +106,18 @@ const {
 } = require("../../lib/bookings");
 const {
   dateKey, money, SERVICES, COMBOS, QUIET_PREMIUM_CENTS,
-  parseTime, durationFor, findService, dedupeServicesByName,
+  dedupeServicesByName,
 } = require("../../lib/schedule");
-const { getSettings, saveSettings, transferStatus } = require("../../lib/transfer");
+const { getSettings, saveSettings, transferStatus, DAYS, DAY_NAMES } = require("../../lib/transfer");
 const { listReferrals, getOrCreateReferral, getReferralByCode, deleteReferral, normalizeReferralCode, attendeeOf } = require("../../lib/referrals");
 const {
   getBufferMins, setBufferMins, listBlocks, addBlock, removeBlock, studioForDate,
-  getMeetLink, setMeetLink,
+  getMeetLink, setMeetLink, parseClock, fmtClock, overlappingBookingsForBlock,
 } = require("../../lib/studio");
 const { listMessages, markMessageRead, deleteMessage } = require("../../lib/messages");
 const {
   configured: pushConfigured, publicKey: pushPublicKey, detail: pushDetail, addSub, removeSub,
-  listEvents, listEventsSince, badgeCount, sendPush,
+  listEvents, listEventsSince, badgeCount, badgeBreakdown, sendPush,
 } = require("../../lib/push");
 const {
   googleConfigured,
@@ -315,19 +315,241 @@ async function exportBackup() {
   };
 }
 
+// ---------- human-readable backup email (Tony Dec 7, 2026) ----------
+// The backup email used to be a counts paragraph plus the whole backup as
+// raw JSON — a human could not read it. The body is now plain language,
+// one section per kind of record, and the raw JSON is kept at the bottom
+// only as the restore copy. exportBackup, the cron, the subject, the
+// recipients and the backup:lastWeekly / backup:lastMonthly flags are
+// untouched. Every formatter below reads real record fields only and
+// falls back to plain words (never "undefined" / "NaN") when one is missing.
+
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// "2026-12-12" (or an ISO datetime) -> "Saturday, December 12, 2026".
+// Parsed as a plain calendar date so no timezone can shift it a day.
+function fmtDay(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
+  if (!m) return value ? String(value) : "no date";
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return new Intl.DateTimeFormat("en-CA", {
+    weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
+  }).format(d);
+}
+
+// "09:00" (24-hour) -> "9:00 AM".
+function fmt24(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
+  if (!m) return String(hhmm || "");
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
+}
+
+function cents(n) { return money(Math.round(Number(n) || 0)); }
+
+// One record in the email: lines of plain text (first line is the headline)
+// plus the same lines as HTML (headline bold).
+function backupItem(lines) {
+  const clean = lines.map((l) => String(l == null ? "" : l)).filter((l) => l !== "");
+  return {
+    text: clean.join("\n"),
+    html: clean.map((l, i) => (i === 0 ? `<strong>${escHtml(l)}</strong>` : escHtml(l))).join("<br>"),
+  };
+}
+
+const BOOKING_STATUS_WORDS = {
+  pending: "waiting for payment",
+  unpaid: "booked, not paid yet",
+  paid: "paid in full",
+  "deposit-paid": "deposit paid, balance due at the visit",
+  consultation: "consultation",
+  cancelled: "cancelled",
+  completed: "done",
+  "no-show": "didn't show up",
+};
+
+function bookingStatusWords(b) {
+  return BOOKING_STATUS_WORDS[b.status] || (b.status ? String(b.status) : "no status");
+}
+
+function bookingItem(b) {
+  // A friend booking is for the guest; the booker is named separately.
+  const who = b.forWhom === "friend" && b.guestName
+    ? { name: b.guestName, phone: b.guestPhone, email: b.guestEmail }
+    : { name: b.name, phone: b.phone, email: b.email };
+  const when = `${fmtDay(b.date)} at ${b.time || "no time"}`;
+  const service = b.serviceLabel || b.serviceName || b.service || "treatment";
+  const hours = b.type === "after" ? " (Private Hours)" : "";
+  const total = Number(b.amountCents) || 0;
+  const paid = Number(b.amountPaidCents) || 0;
+  const owed = Math.max(0, total - paid);
+  const payBits = [`Total ${cents(total)}`, `Paid ${cents(paid)}`];
+  if (owed > 0) payBits.push(`Still owed ${cents(owed)}`);
+  if (b.payMode === "deposit" && owed > 0 && b.status !== "deposit-paid") payBits.push("deposit now, balance at the visit");
+  else if (b.payMode === "studio") payBits.push("pay at the studio");
+  const whoLine = [who.name || "no name", who.phone || "", who.email || ""].filter(Boolean).join(" · ");
+  const extras = [];
+  if (b.forWhom === "friend" && b.name) extras.push(`Booked by ${b.name}.`);
+  if (b.giftCode && b.giftAppliedCents) extras.push(`${cents(b.giftAppliedCents)} came from gift code ${b.giftCode}.`);
+  if (b.referralCode && b.referralAppliedCents) extras.push(`${cents(b.referralAppliedCents)} came from referral credit.`);
+  if (b.freeReflexologyApplied) extras.push("Free reflexology add-on used.");
+  const lines = [
+    `${when} — ${service}${hours}`,
+    `  ${whoLine}`,
+    `  ${payBits.join(" · ")} · ${bookingStatusWords(b)}`,
+  ];
+  if (extras.length) lines.push(`  ${extras.join(" ")}`);
+  return backupItem(lines);
+}
+
+function giftKindWords(g) {
+  if (g.kind === "voucher") return g.voucherLabel ? `Treatment voucher — ${g.voucherLabel}` : "Treatment voucher";
+  if (g.kind === "consult-credit") return "Consultation credit ($30 toward any treatment)";
+  return "Gift certificate";
+}
+
+function giftItem(g) {
+  const what = giftKindWords(g);
+  const holder = g.holderName || g.recipientName || g.buyerName || "no name";
+  const buyer = g.buyerName && g.buyerName !== holder ? ` (bought by ${g.buyerName})` : "";
+  const lines = [
+    `Code ${g.code || "no code"} — ${what}`,
+    `  ${holder}${buyer} · Balance ${cents(g.balanceCents)} of ${cents(g.originalCents)} · ${giftDisplayStatus(g)}`,
+  ];
+  if (g.uses && g.uses.length) {
+    const uses = g.uses.map((u) => `${fmtDay(u.date)} — ${cents(u.amountCents)}${u.usedBy ? `, used by ${u.usedBy}` : ""}`).join("; ");
+    lines.push(`  Used: ${uses}`);
+  }
+  if (g.suggestedUseBy) lines.push(`  Suggested use by ${fmtDay(g.suggestedUseBy)}.`);
+  return backupItem(lines);
+}
+
+function paymentItem(p) {
+  const kind = p.kind === "pay-spot" ? "Pay on the spot" : p.kind === "booking" ? "Booking payment" : (p.kind ? `Payment (${p.kind})` : "Payment");
+  const method = p.method ? ({ card: "by card", cash: "in cash", "e-transfer": "by e-transfer" }[p.method] || `by ${p.method}`) : "";
+  const lines = [
+    `${fmtDay(p.createdAt)} — ${cents(p.amountCents)}${method ? ` ${method}` : ""}`,
+    `  ${p.clientName || "no name"} · ${p.serviceLabel || "In2Skin visit"} · ${kind}`,
+  ];
+  if (p.note) lines.push(`  Note: ${p.note}`);
+  return backupItem(lines);
+}
+
+function referralItem(r) {
+  const earned = Number(r.creditCents) || 0;
+  const used = Number(r.creditUsedCents) || 0;
+  const available = Math.max(0, earned - used);
+  const referred = r.referred || [];
+  const paidRefs = referred.filter((x) => x.paid).length;
+  const lines = [
+    `${r.name || "no name"} — code ${r.code || "no code"}`,
+    `  Credit available ${cents(available)} (${cents(earned)} earned, ${cents(used)} used) · Free reflexology banked: ${Number(r.freeReflexology) || 0} · Friends referred: ${referred.length}, ${paidRefs} paid in full`,
+  ];
+  if (referred.length) {
+    const names = referred.map((x) => `${x.name || "a friend"} (${fmtDay(x.date)}${x.paid ? ", paid" : ", not paid yet"})`).join("; ");
+    lines.push(`  Referred: ${names}`);
+  }
+  return backupItem(lines);
+}
+
+function deletedSummary(entry) {
+  const rec = entry.record || {};
+  switch (entry.type) {
+    case "booking": return `${rec.serviceName || rec.serviceLabel || "Booking"} — ${rec.name || "no name"}, ${fmtDay(rec.date)}${rec.time ? ` at ${rec.time}` : ""}`;
+    case "gift": return `Gift code ${rec.code || "no code"} (${giftKindWords(rec)}) — ${rec.holderName || rec.recipientName || rec.buyerName || "no name"}`;
+    case "payment": return `${cents(rec.amountCents)} payment from ${rec.clientName || "no name"}${rec.serviceLabel ? ` (${rec.serviceLabel})` : ""}`;
+    case "referral": return `Referral code ${rec.code || "no code"} — ${rec.name || "no name"}`;
+    case "message": return `Caller message from ${rec.name || rec.caller || "unknown"}`;
+    default: return `${entry.type || "item"}${rec.id || rec.code ? ` ${rec.id || rec.code}` : ""}`.trim();
+  }
+}
+
+function deletedItem(entry) {
+  return backupItem([
+    deletedSummary(entry),
+    `  Deleted ${fmtDay(entry.deletedAt)} by ${entry.deletedBy || "studio"}.`,
+  ]);
+}
+
+function settingsItem(backup) {
+  const s = backup.settings || {};
+  const lines = [`Gap between appointments: ${s.bufferMins != null ? `${s.bufferMins} minutes` : "not set"}.`];
+  const blocks = s.blocks || [];
+  if (!blocks.length) lines.push("  Blocked-off time: none.");
+  else {
+    lines.push("  Blocked-off time:");
+    for (const b of blocks) lines.push(`    ${fmtDay(b.date)}, ${fmtClock(b.startMin)}–${fmtClock(b.endMin)}${b.reason ? ` — ${b.reason}` : ""}`);
+  }
+  const t = s.transfer || {};
+  const week = t.week || {};
+  lines.push(`  Call answering: ${t.agentMode === "direct" ? "calls go straight to the studio" : "the AI assistant answers the phone"}.`);
+  for (const d of DAYS) {
+    const row = week[d] || {};
+    lines.push(`    ${DAY_NAMES[d]}: ${row.on ? `${fmt24(row.start)}–${fmt24(row.end)}` : "off"}`);
+  }
+  if (t.pausedUntil) lines.push(`Phone answering paused until ${fmtDay(t.pausedUntil)}.`);
+  return backupItem(lines);
+}
+
+// One section of the readable email: a heading plus numbered records
+// (or a plain "none" line when the list is empty).
+function backupSection(title, items, emptyText) {
+  const bodyText = items.length
+    ? items.map((it, i) => `${i + 1}. ${it.text}`).join("\n\n")
+    : emptyText;
+  const bodyHtml = items.length
+    ? `<ol style="margin:0;padding-left:20px;">${items.map((it) => `<li style="margin-bottom:10px;">${it.html}</li>`).join("")}</ol>`
+    : `<p>${escHtml(emptyText)}</p>`;
+  return {
+    text: `${title}\n${bodyText}`,
+    html: `<h2 style="font-family:Georgia,serif;color:#2F4A2C;">${escHtml(title)}</h2>${bodyHtml}`,
+  };
+}
+
+// The readable body of the backup email, in both plain text and HTML.
+// Same content in both — the text version is what matters most for a
+// quick read, so it is written first and the HTML mirrors it.
+function backupEmailBody(backup, label) {
+  const c = backup.counts || {};
+  const summaryText = `In2Skin ${label} backup — exported ${fmtDay(backup.exportedAt)}.\n\n`
+    + `Bookings: ${c.bookings || 0} · Gift codes: ${c.gifts || 0} · Payments: ${c.payments || 0} · Referrals: ${c.referrals || 0} · Deleted items backed up: ${c.deleted || 0}.\n\n`
+    + `Everything below is listed in plain language so you can read it without opening a file. The full backup data is at the bottom, for restore — save this email somewhere safe. You can also download the same backup any time from the admin dashboard (Backup section).`;
+  const summaryHtml = `<p>In2Skin ${label} backup — exported ${fmtDay(backup.exportedAt)}.</p>`
+    + `<p>Bookings: <strong>${c.bookings || 0}</strong> · Gift codes: <strong>${c.gifts || 0}</strong> · Payments: <strong>${c.payments || 0}</strong> · Referrals: <strong>${c.referrals || 0}</strong> · Deleted items backed up: <strong>${c.deleted || 0}</strong>.</p>`
+    + `<p>Everything below is listed in plain language so you can read it without opening a file. The full backup data is at the bottom, for restore — save this email somewhere safe. You can also download the same backup any time from the admin dashboard (Backup section).</p>`;
+  const sections = [
+    backupSection("Bookings", (backup.bookings || []).map(bookingItem), "No bookings."),
+    backupSection("Gift codes", (backup.gifts || []).map(giftItem), "No gift codes."),
+    backupSection("Payments", (backup.payments || []).map(paymentItem), "No payments."),
+    backupSection("Referrals", (backup.referrals || []).map(referralItem), "No referrals."),
+    backupSection("Deleted items (backed up)", (backup.deleted || []).map(deletedItem), "Nothing deleted."),
+    backupSection("Settings", [settingsItem(backup)], "No settings saved."),
+  ];
+  return {
+    text: [summaryText, ...sections.map((s) => s.text)].join("\n\n"),
+    html: [summaryHtml, ...sections.map((s) => s.html)].join("\n"),
+  };
+}
+
 async function sendBackupEmail(backup, period) {
   const to = adminEmails();
   if (!to.length) return false;
   const label = period === "monthly" ? "monthly" : "weekly";
+  const body = backupEmailBody(backup, label);
   const json = JSON.stringify(backup, null, 2);
   return sendEmail({
     to,
     subject: `In2Skin ${label} backup — ${backup.counts.bookings} bookings, ${backup.counts.gifts} gift codes (${backup.exportedAt.slice(0, 10)})`,
-    html: `<p>In2Skin weekly backup — ${backup.exportedAt}.</p>`
-      + `<p>Bookings: <strong>${backup.counts.bookings}</strong> · Gift codes: <strong>${backup.counts.gifts}</strong> · Payments: <strong>${backup.counts.payments}</strong> · Referrals: <strong>${backup.counts.referrals}</strong> · Deleted items backed up: <strong>${backup.counts.deleted || 0}</strong>.</p>`
-      + `<p>The full backup is below as text — save it somewhere safe. You can also download the same file any time from the admin dashboard (Backup section).</p>`
-      + `<pre style="font-size:11px; white-space:pre-wrap; word-break:break-all;">${json.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</pre>`,
-    text: `In2Skin weekly backup — ${backup.exportedAt}.\nBookings: ${backup.counts.bookings} · Gift codes: ${backup.counts.gifts} · Payments: ${backup.counts.payments} · Referrals: ${backup.counts.referrals} · Deleted items backed up: ${backup.counts.deleted || 0}.\n\n${json}`,
+    html: body.html
+      + `<hr><h2 style="font-family:Georgia,serif;color:#2F4A2C;">Full backup data (for restore — save this)</h2>`
+      + `<p>The complete backup is below, exactly as the system stores it. Keep this email — or copy the block below into a file — so the studio can be restored from it if ever needed.</p>`
+      + `<pre style="font-size:11px; white-space:pre-wrap; word-break:break-all;">${escHtml(json)}</pre>`,
+    text: body.text
+      + `\n\n----\nFULL BACKUP DATA (for restore — save this)\nThe complete backup is below, exactly as the system stores it. Keep this email so the studio can be restored from it if ever needed.\n\n${json}`,
   });
 }
 
@@ -433,20 +655,32 @@ module.exports = async (req, res) => {
         return res.status(200).json({ bufferMins });
       }
       if (b.view === "settings" && b.action === "block-add") {
-        const block = await addBlock({ date: b.date, start: b.start, end: b.end, reason: b.reason });
-        // Warn if bookings already sit inside the new block — they stay;
-        // the block only stops NEW bookings there.
+        // Conflict rule (Tony Dec 9, 2026): a time with a booking in it
+        // cannot be blocked off. Refuse BEFORE saving and name the
+        // bookings, so the studio cancels the appointment first, then
+        // blocks the time. A window with no booking in it saves exactly
+        // as before. (Invalid times still fall through to addBlock,
+        // which throws its usual error.)
+        const blockStartMin = parseClock(b.start);
+        const blockEndMin = parseClock(b.end);
         const dayBookings = await listBookingsForDate(b.date);
-        const overlapping = dayBookings.filter((x) => {
-          if (["cancelled", "no-show"].includes(x.status)) return false;
-          const s = parseTime(x.time);
-          if (s == null) return false;
-          const svc = findService(x.service);
-          const dur = svc ? durationFor(svc) : 60;
-          return s < block.endMin && block.startMin < s + dur;
-        }).length;
+        const overlapping = overlappingBookingsForBlock(dayBookings, blockStartMin, blockEndMin);
+        if (overlapping.length) {
+          const who = overlapping.map((x) => ({
+            id: x.id,
+            name: x.guestName || x.name || "Client",
+            service: x.serviceName || x.service,
+            time: x.time,
+            date: x.date,
+          }));
+          return res.status(409).json({
+            error: "There's already a booking in that time — cancel it first, then block the time off.",
+            overlapping: who,
+          });
+        }
+        const block = await addBlock({ date: b.date, start: b.start, end: b.end, reason: b.reason });
         await logAudit(session, "settings.block-add", `${block.date} ${block.startLabel || ""}–${block.endLabel || ""}${block.reason ? " — " + block.reason : ""}`);
-        return res.status(200).json({ block, overlapping });
+        return res.status(200).json({ block, overlapping: [] });
       }
       if (b.view === "settings" && b.action === "block-remove") {
         const removed = await removeBlock(b.id);
@@ -638,7 +872,7 @@ module.exports = async (req, res) => {
         // Where the walk-in was booked (Nov 20, 2026): the checkout
         // success URL and every later email link back to this origin.
         b.origin = siteUrlFor(req);
-        const booking = await buildBooking(b, { bufferMins, blocks, allowToday: true, allowAddonMain: true, via: "admin" });
+        const booking = await buildBooking(b, { bufferMins, blocks, allowToday: true, allowAddonMain: true, via: "admin", overrideGap: b.overrideGap === true });
         // No charge (Tony Nov 19, 2026 — Tony's free test consultation,
         // and any on-the-house booking Sarah decides): nothing is owed,
         // no code is consumed, no payment step. Not a coupon — just a
@@ -913,6 +1147,7 @@ module.exports = async (req, res) => {
         events,
         finishChecks: await dueFinishChecks(),
         badge: await badgeCount(),
+        badgeBreakdown: await badgeBreakdown(),
         pushConfigured: pushConfigured(),
         vapidPublicKey: pushPublicKey(),
         pushDetail: pushDetail(),

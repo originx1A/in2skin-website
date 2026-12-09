@@ -51,6 +51,17 @@ module.exports = async (req, res) => {
       return res.status(200).json({ from: dateKey(fromD), to: dateKey(toD), dates, storageConfigured: configured() });
     }
     if (!parseDateLocal(date)) return res.status(400).json({ error: "Choose a valid date." });
+    // Override times (Tony Dec 9, 2026): a signed-in admin asking with
+    // overrideGap=1 gets the times a walk-in could book with the gap
+    // override on — free times plus gap-blocked ones. The session is
+    // only checked when the flag is present, so public calls cost
+    // nothing extra, and the public booking path never honours the
+    // override — this leaks nothing bookable.
+    let overrideGap = false;
+    if (req.query.overrideGap === "1" || req.query.overrideGap === "true") {
+      const { getSession } = require("../lib/auth");
+      overrideGap = !!(await getSession(req));
+    }
     // After-hours is by request through the studio — never offered online
     // (Tony Nov 19, 2026). The dashboard needs the real times, though:
     // the studio books Private Hours walk-ins and moves from there, and
@@ -67,7 +78,7 @@ module.exports = async (req, res) => {
       const { bufferMins, blocks } = await studioForDate(date);
       const bookedCountAfter = countActiveBookings(bookingsAfter);
       const dayFullAfter = countsTowardCap(svc.id) && dayIsFull(bookingsAfter);
-      return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks }, addonIds), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
+      return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks, overrideGap }, addonIds), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
     }
     const all = timesFor(date, "regular", svc.id);
     if (!configured()) return res.status(200).json({ date, times: all, storageConfigured: false });
@@ -77,7 +88,7 @@ module.exports = async (req, res) => {
     const bookedCount = countActiveBookings(bookings);
     // A full day blocks every booking, consultations included (A4).
     const dayFull = countsTowardCap(svc.id) && dayIsFull(bookings);
-    return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks }, addonIds), dayFull, bookedCount, storageConfigured: true });
+    return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks, overrideGap }, addonIds), dayFull, bookedCount, storageConfigured: true });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message });
   }
