@@ -105,6 +105,30 @@
       .talk-type input:focus { outline:2px solid var(--gold); outline-offset:1px; }
       #dashTalk[aria-pressed="true"] { background:var(--gold); color:#fff; border-color:var(--gold); animation:talk-pulse 1.6s ease-in-out infinite; }
       @keyframes talk-pulse { 0%,100%{ box-shadow:0 0 0 2px rgba(176,141,79,.4); } 50%{ box-shadow:0 0 0 4px rgba(176,141,79,.7); } }
+      /* Mobile top trim (Tony Dec 9, 2026): the header + Talk block ate
+         the whole phone screen before Sarah reached the toggle. Talk
+         hides behind its button until she taps it; the top padding,
+         heading and toggle buttons tighten up under 640px. */
+      #talkPanel[hidden] { display:none; }
+      @media (max-width:640px){
+        main.wrap { padding-top:14px !important; }
+        main h1 { font-size:1.5rem !important; margin-bottom:2px !important; }
+        .dash-sec { padding:14px 12px; }
+        #needsBox { padding:10px 12px; margin-top:12px; }
+        .mode-btn { padding:10px 8px; font-size:1rem; }
+        .mode-btn .mode-sub { font-size:.75rem; }
+      }
+      /* Section info buttons (Tony Dec 9, 2026): each section's long
+         description lives behind a small ⓘ button, closed by default,
+         so the section body shows only the controls. */
+      .info-row { margin:2px 0 8px; }
+      .info-btn { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; min-height:26px; border-radius:50%; border:1.5px solid var(--line); background:var(--paper); color:var(--ink-soft); font-size:.9rem; font-weight:700; cursor:pointer; font-family:inherit; line-height:1; padding:0; }
+      .info-btn[aria-expanded="true"] { background:var(--gold); border-color:var(--gold); color:#fff; }
+      .info-box { display:none; background:var(--cream); border:1.5px solid var(--line); border-radius:8px; padding:10px 12px; margin:0 0 12px; font-size:.92rem; }
+      .info-box.open { display:block; }
+      .info-box p { margin:0 0 8px; }
+      .info-box p:last-child { margin-bottom:0; }
+      .info-close { font-size:.85rem; padding:6px 12px; min-height:0; }
       @media print {
         body * { visibility: hidden; }
         #reportPrint, #reportPrint * { visibility: visible; }
@@ -130,8 +154,10 @@
           <button class="btn btn-ghost dash-nav-toggle" id="dashNavToggle" type="button" aria-expanded="false">&#9776; Sections</button>
           <button class="btn btn-ghost dash-nav-toggle" id="dashTalk" type="button" aria-pressed="false">Talk</button>
         </div>
-        <div class="talk-status" id="talkStatus" aria-live="polite">Talk or type — try “Pay link 65 dollars for Alex” or “Show me the calendar”.</div>
-        <div class="talk-type"><input id="talkInput" type="text" inputmode="text" autocomplete="off" placeholder="Or type it here — the keyboard mic works too" aria-label="Type a Talk command"><button class="btn btn-book" id="talkGo" type="button">Go</button></div>
+        <div id="talkPanel" hidden>
+          <div class="talk-status" id="talkStatus" aria-live="polite">Try “Pay link 65 dollars for Alex” or “Show me the calendar”.</div>
+          <div class="talk-type"><input id="talkInput" type="text" inputmode="text" autocomplete="off" placeholder="Or type it here — the keyboard mic works too" aria-label="Type a Talk command"><button class="btn btn-book" id="talkGo" type="button">Go</button></div>
+        </div>
         <div class="dash-nav-panel" id="dashNavPanel" hidden>
           <button type="button" class="dash-nav-item" data-goto="sec-payments"><span class="sec-sym" aria-hidden="true">$</span>Payments</button>
           <button type="button" class="dash-nav-item" data-goto="sec-settings"><span class="sec-sym" aria-hidden="true">&#9881;</span>Settings</button>
@@ -152,7 +178,12 @@
 
       <section class="dash-sec mode-book" id="sec-booktime" style="margin-top:24px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">+</span> Book time</h2>
-        <p class="sub">Two jobs, one place — pick which one you are doing. The whole section turns gold for a client booking, bright green for your own time off.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-booktime" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-booktime">
+          <p>Book right after, or 30 minutes after, the last appointment. Dashboard only; the website still keeps the hour.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-booktime">Got it</button></p>
+        </div>
+        <p class="sub">Pick what you are doing — the section changes colour with you.</p>
         <div class="mode-toggle" role="group" aria-label="Book time">
           <button type="button" class="mode-btn mode-book" id="modeBookBtn" aria-pressed="true">Book an appointment<span class="mode-sub">A client is coming in</span></button>
           <button type="button" class="mode-btn mode-block" id="modeBlockBtn" aria-pressed="false">Block off my time<span class="mode-sub">Studio closed — nobody coming in</span></button>
@@ -187,7 +218,7 @@
                 <option value="later">Pay at the visit</option>
                 <option value="no-charge">No charge — on the house</option>
               </select></div>
-            <div class="field"><label for="wkOverride" style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input id="wkOverride" type="checkbox" style="margin-top:4px;" /> <span>Skip the 1-hour gap for this booking — book right after, or 30 minutes after, the last appointment. Dashboard only; the website still keeps the hour.</span></label></div>
+            <div class="field"><label for="wkOverride" style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;"><input id="wkOverride" type="checkbox" style="margin-top:4px;" /> <span>Skip the 1-hour gap for this booking</span></label></div>
             <div class="err" id="wkErr"></div>
             <p style="margin-top:12px;"><button type="submit" class="btn btn-book btn-big">Book this appointment</button></p>
           </form>
@@ -210,6 +241,11 @@
 
       <section class="dash-sec" id="sec-payments" style="margin-top:24px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">$</span> Today's payments at a glance</h2>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-payments" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-payments">
+          <p>Today’s payments and this week’s totals.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-payments">Got it</button></p>
+        </div>
         <p><label for="payDate">Day</label> <input id="payDate" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" /></p>
         <div id="paySummary" class="summary-box" style="margin-top:12px;"></div>
         <div id="payList" style="margin-top:12px;"></div>
@@ -219,7 +255,13 @@
 
       <section class="dash-sec" id="sec-settings" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9881;</span> Studio settings — gap between appointments</h2>
-        <p class="sub">The gap is the room reset time between appointments — at least 60 minutes, so there is always an hour between one client finishing and the next starting. Blocking off time lives under “Book time” at the top.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-settings" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-settings">
+          <p>The gap is the room reset time between appointments — at least 60 minutes, so there is always an hour between one client finishing and the next starting. Blocking off time lives under “Book time” at the top.</p>
+          <p>Connect the studio's Google account once, and every video consultation gets its own fresh Meet link automatically — no shared link, no pasting. Sarah signs in on Google's own screen and taps Allow; no password is shared with the site, and the connection can be removed here any time.</p>
+          <p>Your one Google Meet link for video consultations — paste it here and it goes into every confirmation and reminder email. Until you paste one, clients are told the link is coming.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-settings">Got it</button></p>
+        </div>
         <h3 style="font-size:1.1rem; margin:18px 0 8px;">Gap between appointments</h3>
         <p><span id="gapBtns">
           <button class="btn btn-ghost gap-btn" type="button" data-gap="60">60 min</button>
@@ -228,12 +270,10 @@
           <button class="btn btn-ghost gap-btn" type="button" data-gap="120">120 min</button>
         </span> <span id="gapMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
         <h3 style="font-size:1.1rem; margin:22px 0 8px;">Video consult links — Google connection</h3>
-        <p class="sub">Connect the studio's Google account once, and every video consultation gets its own fresh Meet link automatically — no shared link, no pasting. Sarah signs in on Google's own screen and taps Allow; no password is shared with the site, and the connection can be removed here any time.</p>
         <p style="margin-top:12px;"><button class="btn btn-book" id="googleConnectBtn" type="button">Connect Google</button> <button class="btn btn-ghost" id="googleDisconnectBtn" type="button" style="display:none;">Disconnect Google</button> <span id="googleConnectMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
         <p style="margin-top:12px;"><button class="btn btn-ghost" id="googleMeetTestBtn" type="button">Test Meet link</button> <button class="btn btn-ghost" id="googleMeetTestDeleteBtn" type="button" style="display:none;">Delete test link</button> <span id="googleMeetTestMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
         <p id="googleMeetTestLink" style="margin-top:8px;"></p>
         <h3 style="font-size:1.1rem; margin:22px 0 8px;">Video call link</h3>
-        <p class="sub">Your one Google Meet link for video consultations — paste it here and it goes into every confirmation and reminder email. Until you paste one, clients are told the link is coming.</p>
         <div class="field"><label for="meetLink">Google Meet link</label><input id="meetLink" type="url" placeholder="https://meet.google.com/abc-defg-hij" /></div>
         <p style="margin-top:12px;"><button class="btn btn-book" id="meetSave" type="button">Save video link</button> <span id="meetMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
       </section>
@@ -242,6 +282,11 @@
 
       <section class="dash-sec mode-book" id="sec-calendar" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9638;</span> Calendar <span id="calModeLabel">— client bookings</span><span class="sec-dots" id="headDotsCalendar"></span></h2>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-calendar" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-calendar">
+          <p>All bookings and blocked time — pick a date range, or show all appointments.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-calendar">Got it</button></p>
+        </div>
         <p><button class="btn btn-book cal-view-btn" id="calViewRange" type="button" aria-pressed="true">Date range</button>
         <button class="btn btn-ghost cal-view-btn" id="calViewAll" type="button" aria-pressed="false">All appointments</button></p>
         <p id="calRangeRow"><label for="calFrom">From</label> <input id="calFrom" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
@@ -253,13 +298,21 @@
 
       <section class="dash-sec" id="sec-consult-requests" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9656;</span> Consultation requests<span class="sec-dots" id="headDotsConsult"></span></h2>
-        <p class="sub">Evening and early-morning consultations are by request — say yes or no here. If you say yes, the client gets a $30 card link to lock it in. The $30 is flat — no $15 Private Hours premium.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-consult" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-consult">
+          <p>Evening and early-morning consultations are by request — say yes or no here. If you say yes, the client gets a $30 card link to lock it in. The $30 is flat — no $15 Private Hours premium.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-consult">Got it</button></p>
+        </div>
         <div id="consultReqList" style="margin-top:12px;">Loading requests…</div>
       </section>
 
       <section class="dash-sec" id="sec-reports" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9646;</span> Reports — clients, treatments &amp; payments</h2>
-        <p class="sub">Client history for your records. Download it as a spreadsheet file, or print it.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-reports" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-reports">
+          <p>Client history for your records. Download it as a spreadsheet file, or print it.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-reports">Got it</button></p>
+        </div>
         <p><label for="repFrom">From</label> <input id="repFrom" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
         <label for="repTo">to</label> <input id="repTo" type="date" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
         <button class="btn btn-book" id="repLoad" type="button">Load report</button>
@@ -270,7 +323,11 @@
 
       <section class="dash-sec" id="sec-backup" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#8681;</span> Backup — bookings, gift codes &amp; payments</h2>
-        <p class="sub">Downloads everything as one file — every booking, gift certificate, payment and referral, plus the studio settings. A copy is also emailed to the studio every Monday morning, and on the 1st of every month.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-backup" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-backup">
+          <p>Downloads everything as one file — every booking, gift certificate, payment and referral, plus the studio settings. A copy is also emailed to the studio every Monday morning, and on the 1st of every month.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-backup">Got it</button></p>
+        </div>
         <p style="margin-top:12px;"><button class="btn btn-book" id="backupBtn" type="button">Download full backup</button> <span id="backupMsg" style="color:var(--ink-soft); margin-left:8px;"></span></p>
         <p class="sub" id="backupStatus" style="margin-top:8px;">Checking the monthly backup…</p>
         <p style="margin-top:8px;"><button class="btn btn-ghost" id="monthlyBackupBtn" type="button" style="display:none;">Send the monthly backup email now</button> <span id="monthlyBackupMsg" style="color:var(--ink-soft); margin-left:8px;"></span></p>
@@ -278,7 +335,11 @@
 
       <section class="dash-sec" id="sec-referrals" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#8599;</span> Referrals — $15 credit + free reflexology every 3 friends</h2>
-        <p class="sub">When three friends book and pay in full with a client's code, that client earns $15 treatment credit and a free reflexology add-on. No cash value — credit is for treatments only.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-referrals" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-referrals">
+          <p>When three friends book and pay in full with a client's code, that client earns $15 treatment credit and a free reflexology add-on. No cash value — credit is for treatments only.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-referrals">Got it</button></p>
+        </div>
         <div id="refList" style="margin-top:12px;">Loading referrals…</div>
         <h3 style="font-size:1.1rem; margin:22px 0 8px;">Create a code for a walk-in client</h3>
         <div class="form-2col">
@@ -291,20 +352,28 @@
 
       <section class="dash-sec" id="sec-gifts" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#10022;</span> Gift certificates &amp; treatment vouchers</h2>
-        <p class="sub">Every code — who bought it, who holds it now, what was spent and where, and what is left. A voucher dies when its full total is used and the treatment is marked complete; a no-show puts the value back on the voucher. Delete removes a code for good.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-gifts" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-gifts">
+          <p>Every code — who bought it, who holds it now, what was spent and where, and what is left. A voucher dies when its full total is used and the treatment is marked complete; a no-show puts the value back on the voucher. Delete removes a code for good.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-gifts">Got it</button></p>
+        </div>
         <div id="codeList" style="margin-top:12px;">Loading codes…</div>
       </section>
 
       <section class="dash-sec" id="sec-calls" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9742;</span> Call answering — when the phone agent may put calls through to you</h2>
-        <p class="sub">The voice agent on (289) 212-4124 checks this before every transfer. Outside these hours — or while paused — it takes a message and offers online booking instead.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-calls" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-calls">
+          <p>The voice agent on (289) 212-4124 checks this before every transfer. Outside these hours — or while paused — it takes a message and offers online booking instead.</p>
+          <p>Straight to me means the assistant puts every caller straight through to you — only while your call hours below say you're answering. Outside those hours it still takes a message.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-calls">Got it</button></p>
+        </div>
         <div id="callStatus" class="summary-box" style="margin-top:12px;">Loading call hours…</div>
         <h3 style="font-size:1.1rem; margin:22px 0 8px;">Who answers the phone?</h3>
         <p><span id="agentModeBtns">
           <button class="btn btn-ghost gap-btn" type="button" data-mode="agent">AI assistant answers</button>
           <button class="btn btn-ghost gap-btn" type="button" data-mode="direct">Calls go straight to me</button>
         </span> <span id="modeMsg" style="color:#7A3B2E; margin-left:8px;"></span></p>
-        <p class="sub">Straight to me means the assistant puts every caller straight through to you — only while your call hours below say you're answering. Outside those hours it still takes a message.</p>
         <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <label for="pauseUntil">Pause transfers until</label>
           <input id="pauseUntil" type="time" style="font-family:inherit; padding:10px 12px; border:1.5px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink);" />
@@ -318,10 +387,14 @@
 
       <section class="dash-sec" id="sec-messages" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#9993;</span> Messages — from callers<span class="sec-dots" id="headDotsMessages"></span></h2>
-        <p class="sub">Messages the phone assistant took when it couldn't put a caller through. Newest first — tap the number to call back.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-messages" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-messages">
+          <p>Messages the phone assistant took when it couldn't put a caller through. Newest first — tap the number to call back.</p>
+          <p>Get a pop-up on your phone when a booking, payment, or caller message lands — even with the dashboard closed. While the dashboard is open, new arrivals also play a soft chime and show a gold banner at the top.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-messages">Got it</button></p>
+        </div>
         <div class="act-panel" style="margin-bottom:12px;">
           <strong>Pop-up alerts</strong>
-          <p class="sub" style="margin:4px 0 8px;">Get a pop-up on your phone when a booking, payment, or caller message lands — even with the dashboard closed. While the dashboard is open, new arrivals also play a soft chime and show a gold banner at the top.</p>
           <p class="sub" id="alertStatus" style="margin:4px 0 8px;">Checking alerts…</p>
           <button class="btn btn-book" id="alertEnable" type="button" style="display:none;">Turn on pop-ups</button>
           <button class="btn btn-ghost" id="alertTest" type="button" style="display:none;">Send a test pop-up</button>
@@ -333,14 +406,22 @@
 
       <section class="dash-sec" id="sec-activity" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#8635;</span> Activity — what changed, and when</h2>
-        <p class="sub">Every change made in this dashboard — bookings moved or cancelled, payments recorded, codes deleted, settings changed. Newest first.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-activity" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-activity">
+          <p>Every change made in this dashboard — bookings moved or cancelled, payments recorded, codes deleted, settings changed. Newest first.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-activity">Got it</button></p>
+        </div>
         <p style="margin-top:12px;"><button class="btn btn-ghost" id="auditRefresh" type="button">Refresh</button></p>
         <div id="auditList" style="margin-top:12px;">Loading activity…</div>
       </section>
 
       <section class="dash-sec" id="sec-spot" style="margin-top:36px;">
         <h2 style="font-size:1.4rem;"><span class="sec-sym" aria-hidden="true">&#8677;</span> Pay on the spot</h2>
-        <p class="sub">Enter what is owed — the client pays on their own phone by text, email, or QR code.</p>
+        <div class="info-row"><button type="button" class="info-btn" data-info-for="info-spot" aria-expanded="false" aria-label="About this section">&#9432;</button></div>
+        <div class="info-box" id="info-spot">
+          <p>Enter what is owed — the client pays on their own phone by text, email, or QR code.</p>
+          <p><button type="button" class="btn btn-ghost info-close" data-info-close="info-spot">Got it</button></p>
+        </div>
         <form id="spotForm">
           <div class="form-2col">
             <div class="field"><label for="spAmount">Amount owed (CAD $)</label><input id="spAmount" type="number" min="1" step="0.01" inputmode="decimal" placeholder="e.g. 65" /></div>
@@ -1080,6 +1161,13 @@
           var talkRec = null, talkListening = false;
           if (talkBtn){
             talkBtn.addEventListener("click", function(){
+              // Talk panel (Tony Dec 9, 2026): the helper + type box stay
+              // hidden until Talk is tapped, so they stop eating the top
+              // of the phone screen. Tap Talk to open + start listening,
+              // tap again while listening to stop, tap once more to close.
+              var panel = document.getElementById("talkPanel");
+              if (panel && panel.hidden){ panel.hidden = false; }
+              else if (panel && !talkListening){ panel.hidden = true; return; }
               if (!SR){ talkSetStatus("Voice typing isn't available in this browser — type it in the box below instead."); if (talkInput) talkInput.focus(); return; }
               if (talkListening && talkRec){ try { talkRec.stop(); } catch (e) {} return; }
               var rec;
@@ -2520,6 +2608,32 @@
             if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); toggle(); }
           });
         });
+        // Section info buttons (Tony Dec 9, 2026): each section's long
+        // description sits behind a small ⓘ button, closed by default.
+        // Tap ⓘ to read it, tap again or "Got it" to close. The button
+        // lives outside the h2, so it never triggers the open/close.
+        document.addEventListener("click", function(ev){
+          var t = ev.target;
+          var btn = t.closest ? t.closest(".info-btn") : null;
+          if (btn){
+            ev.stopPropagation();
+            var box = document.getElementById(btn.getAttribute("data-info-for"));
+            if (box){
+              var open = box.classList.toggle("open");
+              btn.setAttribute("aria-expanded", String(open));
+            }
+            return;
+          }
+          var closer = t.closest ? t.closest("[data-info-close]") : null;
+          if (closer){
+            var box2 = document.getElementById(closer.getAttribute("data-info-close"));
+            if (box2){
+              box2.classList.remove("open");
+              var b2 = document.querySelector('.info-btn[data-info-for="' + closer.getAttribute("data-info-close") + '"]');
+              if (b2) b2.setAttribute("aria-expanded", "false");
+            }
+          }
+        });
         document.getElementById("needsBox").addEventListener("click", function(ev){
           var b = ev.target.closest ? ev.target.closest("[data-needs-goto]") : null;
           if (!b) return;
@@ -2790,10 +2904,10 @@
           var title = document.getElementById("bookModeTitle"), sub = document.getElementById("bookModeSub");
           if (bookMode === "book"){
             if (title) title.textContent = "Book an appointment for a client";
-            if (sub) sub.textContent = "Book a client yourself — same prices, same gift / referral rules as online booking.";
+            if (sub) sub.textContent = "Same prices and gift / referral rules as online booking.";
           } else {
             if (title) title.textContent = "Block off my own time";
-            if (sub) sub.textContent = "The studio is closed in this window — nobody can book in. A time with a booking in it can't be blocked off until that booking is cancelled.";
+            if (sub) sub.textContent = "Studio closed — nobody can book in. A booked time can't be blocked off until it's cancelled.";
           }
           var bp = document.getElementById("bookPane"), kp = document.getElementById("blockPane");
           if (bp) bp.hidden = bookMode !== "book";
