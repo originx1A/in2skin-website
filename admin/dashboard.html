@@ -1738,7 +1738,7 @@
               ? ' · <strong>Paid by ' + b.name + ' for ' + (b.guestName || "?") + '</strong>'
                 + '<br/>Booker: ' + (b.phone ? '<a href="tel:' + b.phone.replace(/[^0-9+]/g, "") + '">' + b.phone + '</a>' : 'No phone') + ' · <a href="mailto:' + b.email + '">' + b.email + '</a>'
                 + '<br/>Guest: <a href="tel:' + (b.guestPhone || "").replace(/[^0-9+]/g, "") + '">' + (b.guestPhone || "—") + '</a>' + (b.guestEmail ? ' · <a href="mailto:' + b.guestEmail + '">' + b.guestEmail + '</a>' : ' · <strong style="color:#7A3B2E;">No email for ' + (b.guestName || "guest") + ' — studio phones them</strong>')
-              : ' · ' + (b.guestName || b.name) + ' · ' + (b.phone || "No phone") + (b.email ? ' · ' + b.email : ''))
+              : ' · ' + mcalBookingFullNames(b) + ' · ' + (b.phone || "No phone") + (b.email ? ' · ' + b.email : '') + (b.people && b.people.length ? '<br/>' + esc(mcalPeopleDetail(b)) : ''))
             + ' · <em>' + b.status + '</em>' + (b.type === "after" ? ' · Private Hours' : '')
             + (b.giftCode ? ' · gift ' + b.giftCode : '')
             + (b.referredBy ? ' · referred by ' + b.referredBy : '')
@@ -3410,6 +3410,36 @@
         function mcalMinHHMM(min){ return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
         function mcalDateMin(dateStr, min){ var p = (dateStr || "").split("-"); if (p.length !== 3) return Infinity; return new Date(+p[0], +p[1]-1, +p[2], Math.floor(min / 60), min % 60).getTime(); }
         function mcalFirstName(b){ return ((b.guestName || b.name || "").split(" ")[0]) || ""; }
+        function mcalServiceName(id){
+          if (!mcalCatalog) return id;
+          var all = (mcalCatalog.services || []).concat(mcalCatalog.combos || []);
+          for (var i = 0; i < all.length; i++){ if (all[i].id === id) return all[i].name; }
+          return id;
+        }
+        // All the people on a booking, first names joined:
+        // "Lynda + Marie". A one-person booking reads exactly as before.
+        function mcalBookingNames(b){
+          if (b && b.people && b.people.length){
+            return b.people.map(function(p){ return (String(p.name || "").split(" ")[0]) || "Client"; }).join(" + ");
+          }
+          return mcalFirstName(b);
+        }
+        // All the people on a booking, full names joined.
+        function mcalBookingFullNames(b){
+          if (b && b.people && b.people.length){
+            return b.people.map(function(p){ return p.name || "Client"; }).join(" + ");
+          }
+          return b.guestName || b.name || "Client";
+        }
+        // One line per person with their treatments:
+        // "Lynda — Classic Facial · Marie — Anti-Aging Facial".
+        function mcalPeopleDetail(b){
+          if (!b || !b.people || !b.people.length) return "";
+          return b.people.map(function(p){
+            var names = [p.service].concat(p.addons || []).map(function(id){ return mcalServiceName(id); });
+            return (p.name || "Client") + " — " + names.join(" + ");
+          }).join(" · ");
+        }
         // Treatment length in minutes, from the catalog the flow uses
         // (services + combos carry mins; add-ons are services too).
         function mcalServiceMins(id){
@@ -3419,6 +3449,21 @@
           return null;
         }
         function mcalBookingMins(b){
+          // Two people in one booking (Tony Dec 9, 2026): every
+          // person's treatments count — the same treatment twice
+          // counts twice (two people, two facials).
+          if (b.people && b.people.length){
+            var mins = 0;
+            b.people.forEach(function(p){
+              var m = mcalServiceMins(p.service); if (m != null) mins += m;
+              (p.addons || []).forEach(function(a){ var am = mcalServiceMins(a); if (am != null) mins += am; });
+            });
+            if (b.endMin != null && b.time){
+              var s = mcalTimeMin(b.time);
+              if (s != null) mins = Math.max(mins, b.endMin - s);
+            }
+            return mins;
+          }
           var mins = mcalServiceMins(b.service);
           if (mins == null) mins = 60;
           (b.addons || []).forEach(function(a){ var am = mcalServiceMins(a); if (am != null) mins += am; });
@@ -3453,11 +3498,32 @@
           }
           return html;
         }
+        // Main-treatment options for an extra person (Tony Dec 9,
+        // 2026): the same list as the first person's, minus the
+        // consultation — a consultation is one person on their own.
+        // Bundles stay: The Works is one person's treatment.
+        function mcalPersonServiceOptions(selectedId){
+          var html = '<option value="">Pick a treatment…</option>';
+          var wk = document.getElementById("wkService");
+          if (!wk || !wk.options.length) return html;
+          for (var i = 0; i < wk.options.length; i++){
+            var o = wk.options[i];
+            if (!o.value || o.value === "consultation") continue;
+            html += '<option value="' + o.value + '"' + (o.value === selectedId ? " selected" : "") + '>' + esc(o.textContent) + '</option>';
+          }
+          return html;
+        }
         // Total length + price of the main treatment and every extra,
         // live as she picks. Private Hours adds the $15 premium once.
         function mcalFlowTotals(d){
           var mins = 0, cents = 0;
           var ids = [d.service].concat(d.services || []);
+          // Every extra person's treatments count too — the same
+          // treatment twice counts twice (two people, two facials).
+          (d.people || []).forEach(function(p){
+            ids.push(p.service);
+            ids = ids.concat(p.services || []);
+          });
           ids.forEach(function(id){
             var m = mcalServiceMins(id); if (m != null) mins += m;
             var p = mcalServicePrice(id); if (p != null) cents += p * 100;
@@ -3577,7 +3643,7 @@
             else mark = '<span class="dmark">&nbsp;</span>';
             var bookClients = "";
             if (hasBook){
-              bookClients = ": " + d.bookings.filter(function(b){ return UPCOMING_STATUSES.indexOf(b.status) >= 0; }).map(function(b){ return (mcalFirstName(b) || "Client") + " " + b.time; }).join(", ");
+              bookClients = ": " + d.bookings.filter(function(b){ return UPCOMING_STATUSES.indexOf(b.status) >= 0; }).map(function(b){ return (mcalBookingNames(b) || "Client") + " " + b.time; }).join(", ");
             }
             var label = fmtDate(dateStr) + (full ? ", full" : hasBook ? ", " + active + " booked" + bookClients : hasBlock ? ", personal time" : sunday ? ", closed" : "");
             html += '<button type="button" role="gridcell" class="' + cls + '" data-mcal-date="' + dateStr + '" aria-label="' + esc(label) + '"><span class="dnum">' + dayNum + '</span>' + mark + '</button>';
@@ -3607,7 +3673,7 @@
           if (blocks.length) parts.push('<span class="brief-dot green"></span>' + blocks.length + ' personal');
           var html = "Today: " + parts.join(" · ");
           if (next){
-            var nm = mcalFirstName(next);
+            var nm = mcalBookingNames(next);
             html += " · Next " + next.time + (nm ? " — " + esc(nm) : "");
           }
           box.innerHTML = html;
@@ -3689,10 +3755,10 @@
           var range = mcalMinLabel(seg.start) + " – " + mcalMinLabel(seg.end);
           if (seg.kind === "book"){
             var b = seg.ref;
-            return "<span class='tl-time'>" + range + "</span> · " + esc(mcalFirstName(b) || "Client") + " — " + esc(b.serviceLabel || b.serviceName || b.service);
+            return "<span class='tl-time'>" + range + "</span> · " + esc(mcalBookingNames(b) || "Client") + " — " + esc(b.serviceLabel || b.serviceName || b.service);
           }
           if (seg.kind === "gap"){
-            return "<span class='tl-time'>Gap " + range + "</span> · Room reset after " + esc(mcalFirstName(seg.ref) || "the appointment");
+            return "<span class='tl-time'>Gap " + range + "</span> · Room reset after " + esc(mcalBookingNames(seg.ref) || "the appointment");
           }
           if (seg.kind === "personal"){
             return "<span class='tl-time'>" + range + "</span> · Personal time" + (seg.ref.reason ? " — " + esc(seg.ref.reason) : "");
@@ -3819,7 +3885,7 @@
             var s = mcalTimeMin(b.time);
             if (s == null) return;
             var e = s + mcalBookingMins(b);
-            rows.push({ when: mcalDateMin(dateStr, e), html: '<div class="mcal-rowtag tag-gap">Gap</div><div class="after-item row-gap"><div>' + mcalMinLabel(e) + " – " + mcalMinLabel(e + buffer) + " · Room reset after " + esc(mcalFirstName(b) || "the appointment") + " — nothing can be booked in this hour.</div></div>" });
+            rows.push({ when: mcalDateMin(dateStr, e), html: '<div class="mcal-rowtag tag-gap">Gap</div><div class="after-item row-gap"><div>' + mcalMinLabel(e) + " – " + mcalMinLabel(e + buffer) + " · Room reset after " + esc(mcalBookingNames(b) || "the appointment") + " — nothing can be booked in this hour.</div></div>" });
           });
           d.blocks.slice().sort(function(a, b){ return blockWhen(a) - blockWhen(b); }).forEach(function(bk){
             rows.push({ when: blockWhen(bk), html: '<div class="mcal-rowtag tag-personal">Personal time</div>' + blockRow(bk, "Personal time") });
@@ -3868,7 +3934,7 @@
         function flowSteps(){ return mcalFlow.kind === "block" ? FLOW_BLOCK_STEPS : FLOW_BOOK_STEPS; }
         function startBookFlow(dateStr, time){
           mcalFlow = { kind: "book", date: dateStr, time: time || "", step: 0, done: false,
-            data: { name: "", service: mcalDefaultService || "", services: [], type: "regular", format: "video", phone: "", phoneSkipped: false, email: "", gift: "", ref: "", pay: "cash", override: false, end: "", endTouched: false, pickFirstTime: false } };
+            data: { name: "", service: mcalDefaultService || "", services: [], people: [], type: "regular", format: "video", phone: "", phoneSkipped: false, email: "", gift: "", ref: "", pay: "cash", override: false, end: "", endTouched: false, pickFirstTime: false } };
           renderFlow();
         }
         // fromMin/toMin (minutes since midnight) prefill the hour she
@@ -3930,6 +3996,23 @@
                 html += '<div class="field" style="display:flex; gap:8px; align-items:flex-end;"><div style="flex:1;"><label for="flExtra' + i + '">Also</label><select id="flExtra' + i + '" class="flExtraService" data-extra-idx="' + i + '">' + mcalExtraServiceOptions(exclude).replace('value="' + svcId + '"', 'value="' + svcId + '" selected') + '</select></div><button type="button" class="btn btn-ghost flExtraRemove" data-extra-idx="' + i + '" aria-label="Remove this treatment">×</button></div>';
               });
               if ((d.services || []).length < 3) html += '<p><button type="button" class="btn btn-ghost" id="flAddService">+ Add another treatment</button></p>';
+              // More than one person in one booking (Tony Dec 9,
+              // 2026): each extra person gets their own name and
+              // their own treatment picker(s); the total below sums
+              // everyone. A consultation is one person on their own.
+              if (d.service !== "consultation"){
+                (d.people || []).forEach(function(p, pi){
+                  html += '<div style="border-top:1px solid var(--line); margin-top:12px; padding-top:8px;"><div class="field"><label for="flPersonName' + pi + '">Person ' + (pi + 2) + ' — name</label><input id="flPersonName' + pi + '" class="flPersonName" type="text" placeholder="e.g. Marie Jones" value="' + esc(p.name || "") + '" /></div>';
+                  html += '<div class="field"><label for="flPersonService' + pi + '">Treatment</label><select id="flPersonService' + pi + '" class="flPersonService">' + mcalPersonServiceOptions(p.service) + '</select></div>';
+                  (p.services || []).forEach(function(svcId, i){
+                    var exclude = [p.service].concat((p.services || []).filter(function(_, j){ return j !== i; }));
+                    html += '<div class="field" style="display:flex; gap:8px; align-items:flex-end;"><div style="flex:1;"><label for="flPersonExtra' + pi + '_' + i + '">Also</label><select id="flPersonExtra' + pi + '_' + i + '" class="flPersonExtra" data-person-idx="' + pi + '" data-extra-idx="' + i + '">' + mcalExtraServiceOptions(exclude).replace('value="' + svcId + '"', 'value="' + svcId + '" selected') + '</select></div><button type="button" class="btn btn-ghost flPersonExtraRemove" data-person-idx="' + pi + '" data-extra-idx="' + i + '" aria-label="Remove this treatment">×</button></div>';
+                  });
+                  if ((p.services || []).length < 3) html += '<p><button type="button" class="btn btn-ghost flPersonAddService" data-person-idx="' + pi + '">+ Add another treatment</button></p>';
+                  html += '<p><button type="button" class="btn btn-ghost flPersonRemove" data-person-idx="' + pi + '">Remove this person</button></p></div>';
+                });
+                if ((d.people || []).length < 3) html += '<p><button type="button" class="btn btn-ghost" id="flAddPerson">+ Add another person</button></p>';
+              }
               html += '<p id="flTotal" style="font-weight:700;"></p>';
               html += '<div class="field"><label for="flType">Hours</label><select id="flType"><option value="regular"' + (d.type === "regular" ? " selected" : "") + '>Regular hours</option><option value="after"' + (d.type === "after" ? " selected" : "") + '>Private Hours (+$15)</option></select></div>';
               html += '<div class="field" id="flFormatField" style="display:' + (d.service === "consultation" ? "" : "none") + ';"><label for="flFormat">Format</label><select id="flFormat"><option value="video"' + (d.format === "video" ? " selected" : "") + '>Video call (Google Meet)</option><option value="in-person"' + (d.format === "in-person" ? " selected" : "") + '>In person at the studio</option></select></div>';
@@ -3970,9 +4053,19 @@
           var d = mcalFlow.data;
           sel.innerHTML = '<option value="">Loading…</option>';
           // The extras ride along as addons, so the free times fit the
-          // whole visit (main + every extra treatment).
-          var addons = (d.services || []).filter(Boolean).join(",");
-          fetch("/api/availability?date=" + mcalFlow.date + "&service=" + encodeURIComponent(d.service) + "&type=" + d.type + (addons ? "&addons=" + encodeURIComponent(addons) : "") + (d.override ? "&overrideGap=1" : ""))
+          // whole visit (main + every extra treatment). With more than
+          // one person, the combined minutes ride as mins instead —
+          // the same treatment twice counts twice, and addons would
+          // dedupe the repeat.
+          var url = "/api/availability?date=" + mcalFlow.date + "&service=" + encodeURIComponent(d.service) + "&type=" + d.type;
+          if ((d.people || []).length){
+            url += "&mins=" + mcalFlowTotals(d).mins;
+          } else {
+            var addons = (d.services || []).filter(Boolean).join(",");
+            if (addons) url += "&addons=" + encodeURIComponent(addons);
+          }
+          if (d.override) url += "&overrideGap=1";
+          fetch(url)
             .then(function(r){ return r.json(); })
             .then(function(j){
               if (!mcalFlow || mcalFlow.kind !== "book") return;
@@ -4033,8 +4126,9 @@
                 d.service = this.value;
                 var ff = document.getElementById("flFormatField");
                 if (ff) ff.style.display = d.service === "consultation" ? "" : "none";
-                // A consultation is just the consultation — drop extras.
-                if (d.service === "consultation" && (d.services || []).length){ d.services = []; renderFlow(); return; }
+                // A consultation is just the consultation — drop extras
+                // and extra people.
+                if (d.service === "consultation" && ((d.services || []).length || (d.people || []).length)){ d.services = []; d.people = []; renderFlow(); return; }
                 flowUpdateTotals();
                 flowLoadTimes();
               });
@@ -4067,6 +4161,54 @@
                   d.services.splice(i, 1);
                   renderFlow();
                 });
+              });
+              // Extra-person controls (Tony Dec 9, 2026): each
+              // person's name, treatment and extras feed the live
+              // total and the free times.
+              Array.prototype.forEach.call(document.querySelectorAll(".flPersonName"), function(inp, pi){
+                inp.addEventListener("input", function(){ d.people[pi].name = this.value; });
+              });
+              Array.prototype.forEach.call(document.querySelectorAll(".flPersonService"), function(sel, pi){
+                sel.addEventListener("change", function(){
+                  d.people[pi].service = this.value;
+                  flowUpdateTotals();
+                  flowLoadTimes();
+                });
+              });
+              Array.prototype.forEach.call(document.querySelectorAll(".flPersonExtra"), function(sel){
+                sel.addEventListener("change", function(){
+                  var pi = +this.getAttribute("data-person-idx"), i = +this.getAttribute("data-extra-idx");
+                  d.people[pi].services[i] = this.value;
+                  flowUpdateTotals();
+                  flowLoadTimes();
+                });
+              });
+              Array.prototype.forEach.call(document.querySelectorAll(".flPersonExtraRemove"), function(btn){
+                btn.addEventListener("click", function(){
+                  var pi = +this.getAttribute("data-person-idx"), i = +this.getAttribute("data-extra-idx");
+                  d.people[pi].services.splice(i, 1);
+                  renderFlow();
+                });
+              });
+              Array.prototype.forEach.call(document.querySelectorAll(".flPersonAddService"), function(btn){
+                btn.addEventListener("click", function(){
+                  var pi = +this.getAttribute("data-person-idx");
+                  if ((d.people[pi].services || []).length >= 3) return;
+                  d.people[pi].services.push("");
+                  renderFlow();
+                });
+              });
+              Array.prototype.forEach.call(document.querySelectorAll(".flPersonRemove"), function(btn){
+                btn.addEventListener("click", function(){
+                  var pi = +this.getAttribute("data-person-idx");
+                  d.people.splice(pi, 1);
+                  renderFlow();
+                });
+              });
+              on("flAddPerson", "click", function(){
+                if ((d.people || []).length >= 3) return;
+                d.people.push({ name: "", service: "", services: [] });
+                renderFlow();
               });
               // If the walk-in form's treatments haven't loaded yet,
               // load them and re-render this step once they arrive.
@@ -4142,6 +4284,27 @@
                 if (!extraSels[ei].value){ flowErr("Pick a treatment for every row you added, or remove the empty row."); return; }
                 d.services.push(extraSels[ei].value);
               }
+              // Extra people: every person needs a name and a
+              // treatment, and every extra row they added needs a
+              // treatment picked. Rebuilt from the rows, like the
+              // first person's extras above.
+              var personNameEls = document.querySelectorAll(".flPersonName");
+              var personSvcEls = document.querySelectorAll(".flPersonService");
+              d.people = [];
+              for (var pi = 0; pi < personNameEls.length; pi++){
+                var pname = (personNameEls[pi].value || "").trim();
+                var psvc = (personSvcEls[pi].value || "");
+                if (!pname){ flowErr("Add a name for every person."); glowMiss(personNameEls[pi]); return; }
+                if (!psvc){ flowErr("Pick a treatment for " + pname + "."); glowMiss(personSvcEls[pi]); return; }
+                var pExtras = [];
+                var pExtraSels = document.querySelectorAll('.flPersonExtra[data-person-idx="' + pi + '"]');
+                for (var pe = 0; pe < pExtraSels.length; pe++){
+                  if (!pExtraSels[pe].value){ flowErr("Pick a treatment for every row you added, or remove the empty row."); return; }
+                  pExtras.push(pExtraSels[pe].value);
+                }
+                d.people.push({ name: pname, service: psvc, services: pExtras });
+              }
+              if (d.people.length && d.service === "consultation"){ flowErr("A consultation is one person on their own."); return; }
               // End: must fit all the treatments, and end after it starts.
               d.end = (document.getElementById("flEnd") || {}).value || d.end;
               if (d.end){
@@ -4194,6 +4357,13 @@
             date: mcalFlow.date, time: mcalFlow.time, name: d.name.trim(), phone: d.phone.trim(),
             email: d.email.trim(), giftCode: d.gift.trim(), referredBy: d.ref.trim(), payment: d.pay, overrideGap: !!d.override,
             addons: (d.services || []).filter(Boolean), endTime: d.end || "" };
+          // Two people in one booking (Tony Dec 9, 2026): the people
+          // list rides along — first person first, then each extra
+          // person with their own treatments.
+          if ((d.people || []).length){
+            body.people = [{ name: d.name.trim(), service: d.service, addons: (d.services || []).filter(Boolean) }]
+              .concat((d.people || []).map(function(p){ return { name: p.name.trim(), service: p.service, addons: (p.services || []).filter(Boolean) }; }));
+          }
           if (!body.name) return flowErr("Please add the client's name.");
           if (body.service === "consultation" && body.format !== "in-person" && (!body.email || body.email.indexOf("@") < 1)) return flowErr("Add the client's email — the video link goes there.");
           if (!body.time) return flowErr("Pick a free time for the appointment.");
@@ -4201,7 +4371,7 @@
             .then(function(res){
               if (!res.ok){ flowErr(res.j.error || "Could not book."); return; }
               var b = res.j.booking;
-              showFlowDone("Booked — " + (b.serviceLabel || b.serviceName), fmtDate(b.date) + " at " + b.time + " · " + (b.guestName || b.name) + " · Total " + money(b.amountCents));
+              showFlowDone("Booked — " + (b.serviceLabel || b.serviceName), fmtDate(b.date) + " at " + b.time + " · " + mcalBookingFullNames(b) + " · Total " + money(b.amountCents));
               loadCal(); loadPayments(); loadWeek(); refreshMonthSoon();
             })
             .catch(function(){ flowErr("Could not reach the booking service — check your connection."); });

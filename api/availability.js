@@ -69,6 +69,19 @@ module.exports = async (req, res) => {
       const { getSession } = require("../lib/auth");
       overrideGap = !!(await getSession(req));
     }
+    // Whole-visit length (Tony Dec 9, 2026): the dashboard already
+    // knows the combined minutes for a multi-person booking (the same
+    // treatment twice counts twice) — a signed-in admin may pass it
+    // as mins, and the free times fit the whole visit. The public
+    // path never sends it, so nothing changes there.
+    let durOverride = null;
+    if (req.query.mins != null && req.query.mins !== "") {
+      const { getSession } = require("../lib/auth");
+      if (await getSession(req)) {
+        const m = Number(req.query.mins);
+        if (Number.isFinite(m) && m > 0 && m <= 720) durOverride = m;
+      }
+    }
     // After-hours is by request through the studio — never offered online
     // (Tony Nov 19, 2026). The dashboard needs the real times, though:
     // the studio books Private Hours walk-ins and moves from there, and
@@ -85,7 +98,7 @@ module.exports = async (req, res) => {
       const { bufferMins, blocks, maxBookingsPerDay } = await studioForDate(date);
       const bookedCountAfter = countActiveBookings(bookingsAfter);
       const dayFullAfter = countsTowardCap(svc.id) && dayIsFull(bookingsAfter, undefined, maxBookingsPerDay);
-      return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks, overrideGap }, addonIds, allowFull), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
+      return res.status(200).json({ date, times: dayFullAfter ? [] : freeTimes(date, "after", service, bookingsAfter, { bufferMins, blocks, overrideGap }, addonIds, allowFull, durOverride), dayFull: dayFullAfter, bookedCount: bookedCountAfter, storageConfigured: true });
     }
     const all = timesFor(date, "regular", svc.id);
     if (!configured()) return res.status(200).json({ date, times: all, storageConfigured: false });
@@ -95,7 +108,7 @@ module.exports = async (req, res) => {
     const bookedCount = countActiveBookings(bookings);
     // A full day blocks every booking, consultations included (A4).
     const dayFull = countsTowardCap(svc.id) && dayIsFull(bookings, undefined, maxBookingsPerDay);
-    return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks, overrideGap }, addonIds, allowFull), dayFull, bookedCount, storageConfigured: true });
+    return res.status(200).json({ date, times: dayFull ? [] : freeTimes(date, "regular", service, bookings, { bufferMins, blocks, overrideGap }, addonIds, allowFull, durOverride), dayFull, bookedCount, storageConfigured: true });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message });
   }

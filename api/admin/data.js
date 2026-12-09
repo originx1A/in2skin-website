@@ -143,6 +143,10 @@ function publicBooking(b) {
     // timeline and rows need the extras and the end to show the real
     // length and the full treatment list.
     addons: b.addons || [], serviceLabel: b.serviceLabel || b.serviceName, endMin: b.endMin != null ? b.endMin : null,
+    // Two people in one booking (Tony Dec 9, 2026): the people list
+    // (each person: name + their treatments) — null on a one-person
+    // booking, so old records read exactly as before.
+    people: b.people || null,
     name: b.name, phone: b.phone, email: b.email,
     forWhom: b.forWhom || "me",
     guestName: b.guestName, guestPhone: b.guestPhone, guestEmail: b.guestEmail,
