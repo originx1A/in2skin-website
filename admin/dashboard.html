@@ -50,6 +50,10 @@
       .del-proof { background: var(--cream); border: 2px solid var(--gold); border-radius: 8px; padding: 12px; }
       .del-proof .btn { margin-top: 8px; }
       .after-item.next-appt { outline: 2px solid var(--gold); outline-offset: 2px; }
+      /* Timeline tap flash (Tony Dec 9, 2026): tapping a timeline
+         bar jumps to its row below and outlines it, so Sarah spots
+         it on a phone — same outline as the next appointment. */
+      .after-item.tl-flash { outline: 2px solid var(--gold); outline-offset: 2px; }
       .cal-view-btn[aria-pressed="true"] { background: var(--sage-deep); color: #fff; }
       /* Attention dots + marks (Tony Dec 7, 2026): coloured dots next
          to the sections break the icon total down by kind — green =
@@ -217,7 +221,8 @@
       .after-item.row-gap { border:1.5px dashed #9AA5B1; border-left:4px solid #5B6B7A; background:#F7F8F9; }
       /* Day timeline (Tony Dec 9, 2026): the whole day as a vertical
          strip — booked gold, gap slate, personal time green, open
-         tappable. Segment heights are proportional to minutes. */
+         dashed. Every bar is tappable. Segment heights are
+         proportional to minutes. */
       #mcalDaySummary { font-size:.85rem; color:var(--ink-soft); margin:0 0 8px; }
       #mcalTimeline { margin:4px 0 6px; }
       .tl-seg { display:block; width:100%; box-sizing:border-box; text-align:left; font-family:inherit; font-size:.85rem; line-height:1.3; padding:6px 10px; border-radius:8px; border:1.5px solid transparent; margin-bottom:4px; overflow:hidden; }
@@ -226,6 +231,11 @@
       .tl-seg.gap { background:#F7F8F9; border:1.5px dashed #9AA5B1; border-left:4px solid #5B6B7A; color:var(--ink-soft); }
       .tl-seg.personal { background:#E2F4E8; border-color:#16A34A; border-left:4px solid #16A34A; color:var(--ink); }
       button.tl-seg.open { background:var(--paper); border:1.5px dashed var(--gold); border-left:4px solid var(--gold); color:var(--ink); cursor:pointer; }
+      /* Every timeline bar is a button (Tony Dec 9, 2026) — booked,
+         gap and personal-time bars tap through to their row below,
+         so nothing on the day view is dead. */
+      button.tl-seg { cursor:pointer; }
+      button.tl-seg:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
       div.tl-seg.open { background:var(--paper); border:1.5px dashed var(--line); border-left:4px solid var(--line); color:var(--ink-soft); }
       #mcalChoice { border:1.5px solid var(--gold); border-radius:10px; padding:10px 12px; margin:6px 0; background:var(--paper); }
       #mcalChoice .btn { margin:0 8px 6px 0; }
@@ -1741,7 +1751,11 @@
           var upcoming = UPCOMING_STATUSES.indexOf(b.status) >= 0;
           var acts = "";
           if (upcoming){
-            acts = ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="move" data-id="' + b.id + '">Move</button>'
+            // Edit (Tony Dec 9, 2026): a real Edit button, first in
+            // the row and gold so it stands out — it opens the same
+            // Move panel (day, time, Ends at). Move stays as well.
+            acts = ' <button class="btn btn-book btn-book-sm" type="button" data-act="edit" data-id="' + b.id + '">Edit</button>'
+              + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="move" data-id="' + b.id + '">Move</button>'
               + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="cancel" data-id="' + b.id + '">Cancel</button>'
               + ' <button class="btn btn-ghost btn-book-sm" type="button" data-act="pay" data-id="' + b.id + '">Payment</button>';
           }
@@ -1755,7 +1769,7 @@
           // there is already an event at that time before she blocks it.
           var flag = (typeof bookMode !== "undefined" && bookMode === "block")
             ? ' <span class="flag-booking-here">Booking here</span>' : "";
-          return '<div class="after-item row-booking' + hl + markClass + '"><div>' + markDots + '<strong>' + fmtDate(b.date) + ' · ' + b.time + '</strong>' + flag + ' — ' + (b.serviceLabel || b.serviceName)
+          return '<div class="after-item row-booking' + hl + markClass + '" data-mcal-booking="' + b.id + '"><div>' + markDots + '<strong>' + fmtDate(b.date) + ' · ' + b.time + '</strong>' + flag + ' — ' + (b.serviceLabel || b.serviceName)
             + (b.forWhom === "friend"
               ? ' · <strong>Paid by ' + b.name + ' for ' + (b.guestName || "?") + '</strong>'
                 + '<br/>Booker: ' + (b.phone ? '<a href="tel:' + b.phone.replace(/[^0-9+]/g, "") + '">' + b.phone + '</a>' : 'No phone') + ' · <a href="mailto:' + b.email + '">' + b.email + '</a>'
@@ -1791,7 +1805,7 @@
           return new Date(+p[0], +p[1]-1, +p[2], Math.floor(bk.startMin / 60), bk.startMin % 60).getTime();
         }
         function blockRow(bk, label){
-          return '<div class="after-item row-block"><div><strong>' + esc(label || "Personal time") + '</strong> — ' + fmtDate(bk.date) + ' · ' + bk.startLabel + '–' + bk.endLabel + (bk.reason ? ' — ' + esc(bk.reason) : '') + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-blk-del="' + bk.id + '">Remove block</button></div></div>';
+          return '<div class="after-item row-block" data-mcal-block="' + bk.id + '"><div><strong>' + esc(label || "Personal time") + '</strong> — ' + fmtDate(bk.date) + ' · ' + bk.startLabel + '–' + bk.endLabel + (bk.reason ? ' — ' + esc(bk.reason) : '') + '</div><div style="margin-top:8px;"><button class="btn btn-ghost btn-book-sm" type="button" data-blk-del="' + bk.id + '">Remove block</button></div></div>';
         }
         // One chronological list of calendar row HTML: bookings plus the
         // blocks that pass blockOk, soonest first.
@@ -2046,7 +2060,10 @@
             if (!b) return;
             markBookingSeen(b.id);
             var kind = actBtn.getAttribute("data-act");
-            if (kind === "move"){
+            // Edit opens the same Move panel as Move (Tony Dec 9,
+            // 2026) — day, time, Ends at — it is just the obvious
+            // way in, so the edit is never hidden inside Move.
+            if (kind === "move" || kind === "edit"){
               openPanel(b.id, movePanel(b));
               var refresh = function(){
                 // Keep the booking's own start in the list, but only on
@@ -3822,6 +3839,14 @@
             var h = Math.max(30, Math.round((seg.end - seg.start) * 0.6));
             if (seg.kind === "open" && canTap){
               html += '<button type="button" class="tl-seg open" style="min-height:' + h + 'px" data-mcal-open-start="' + seg.start + '" data-mcal-open-end="' + seg.end + '" aria-label="Open ' + mcalMinLabel(seg.start) + ' to ' + mcalMinLabel(seg.end) + ' — tap to book a client or block personal time">' + mcalSegLabel(seg) + '</button>';
+            } else if (seg.kind === "book" && seg.ref){
+              // Every bar is tappable (Tony Dec 9, 2026) — the booked
+              // bar jumps to the booking's row below, with Edit on it.
+              html += '<button type="button" class="tl-seg book" style="min-height:' + h + 'px" data-mcal-seg-book="' + seg.ref.id + '" aria-label="' + esc(mcalBookingNames(seg.ref) || "Client") + ' — ' + esc(seg.ref.serviceLabel || seg.ref.serviceName || seg.ref.service) + ', ' + mcalMinLabel(seg.start) + ' to ' + mcalMinLabel(seg.end) + ' — tap to see the booking">' + mcalSegLabel(seg) + '</button>';
+            } else if (seg.kind === "gap" && seg.ref){
+              html += '<button type="button" class="tl-seg gap" style="min-height:' + h + 'px" data-mcal-seg-gap="' + seg.ref.id + '" aria-label="Gap ' + mcalMinLabel(seg.start) + ' to ' + mcalMinLabel(seg.end) + ' — room reset after ' + esc(mcalBookingNames(seg.ref) || "the appointment") + ' — tap for details">' + mcalSegLabel(seg) + '</button>';
+            } else if (seg.kind === "personal" && seg.ref){
+              html += '<button type="button" class="tl-seg personal" style="min-height:' + h + 'px" data-mcal-seg-block="' + seg.ref.id + '" aria-label="Personal time ' + mcalMinLabel(seg.start) + ' to ' + mcalMinLabel(seg.end) + (seg.ref.reason ? ' — ' + esc(seg.ref.reason) : '') + ' — tap for details">' + mcalSegLabel(seg) + '</button>';
             } else {
               html += '<div class="tl-seg ' + seg.kind + '" style="min-height:' + h + 'px">' + mcalSegLabel(seg) + '</div>';
             }
@@ -3885,6 +3910,24 @@
           box.innerHTML = html;
           box.hidden = false;
         }
+        // Timeline tap-through (Tony Dec 9, 2026): tapping a booked,
+        // gap or personal-time bar jumps to its row in the day list
+        // below and flashes it, so Sarah sees the detail on a phone
+        // without hunting for it. Scoped to the day list — the backup
+        // list below the calendar can hold the same booking.
+        function mcalScrollToDayRow(kind, id){
+          var sel = kind === "booking" ? '[data-mcal-booking="' + id + '"]'
+            : kind === "gap" ? '[data-mcal-gap="' + id + '"]'
+            : '[data-mcal-block="' + id + '"]';
+          var list = document.getElementById("mcalDayList");
+          var el = list ? list.querySelector(sel) : null;
+          if (!el) return;
+          var prev = list.querySelector(".tl-flash");
+          if (prev) prev.classList.remove("tl-flash");
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("tl-flash");
+          setTimeout(function(){ el.classList.remove("tl-flash"); }, 2500);
+        }
         function renderDayView(dateStr){
           var list = document.getElementById("mcalDayList");
           var chips = document.getElementById("mcalChips");
@@ -3930,7 +3973,7 @@
             var s = mcalTimeMin(b.time);
             if (s == null) return;
             var e = s + mcalBookingMins(b);
-            rows.push({ when: mcalDateMin(dateStr, e), html: '<div class="mcal-rowtag tag-gap">Gap</div><div class="after-item row-gap"><div>' + mcalMinLabel(e) + " – " + mcalMinLabel(e + buffer) + " · Room reset after " + esc(mcalBookingNames(b) || "the appointment") + " — nothing can be booked in this hour.</div></div>" });
+            rows.push({ when: mcalDateMin(dateStr, e), html: '<div class="mcal-rowtag tag-gap">Gap</div><div class="after-item row-gap" data-mcal-gap="' + b.id + '"><div>' + mcalMinLabel(e) + " – " + mcalMinLabel(e + buffer) + " · Room reset after " + esc(mcalBookingNames(b) || "the appointment") + " — nothing can be booked in this hour.</div></div>" });
           });
           d.blocks.slice().sort(function(a, b){ return blockWhen(a) - blockWhen(b); }).forEach(function(bk){
             rows.push({ when: blockWhen(bk), html: '<div class="mcal-rowtag tag-personal">Personal time</div>' + blockRow(bk, "Personal time") });
@@ -4512,6 +4555,15 @@
             if (blk){ startBlockFlow(mcalSelected); return; }
             var op = ev.target.closest ? ev.target.closest("[data-mcal-open-start]") : null;
             if (op){ openMcalChoice(mcalSelected, +op.getAttribute("data-mcal-open-start"), +op.getAttribute("data-mcal-open-end")); return; }
+            // Timeline bars are all tappable (Tony Dec 9, 2026):
+            // booked → its row (with Edit), gap → its gap row,
+            // personal time → its block row with Remove block.
+            var segBook = ev.target.closest ? ev.target.closest("[data-mcal-seg-book]") : null;
+            if (segBook){ mcalScrollToDayRow("booking", segBook.getAttribute("data-mcal-seg-book")); return; }
+            var segGap = ev.target.closest ? ev.target.closest("[data-mcal-seg-gap]") : null;
+            if (segGap){ mcalScrollToDayRow("gap", segGap.getAttribute("data-mcal-seg-gap")); return; }
+            var segBlk = ev.target.closest ? ev.target.closest("[data-mcal-seg-block]") : null;
+            if (segBlk){ mcalScrollToDayRow("block", segBlk.getAttribute("data-mcal-seg-block")); return; }
             var ch = ev.target.closest ? ev.target.closest("[data-mcal-choice]") : null;
             if (ch){
               var kind = ch.getAttribute("data-mcal-choice");
