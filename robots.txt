@@ -7,39 +7,87 @@ Disallow: /admin/
 Disallow: /pay
 Disallow: /booked
 Disallow: /gift-sent
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: GPTBot
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: Perplexity-User
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: Claude-User
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: Google-Extended
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: CCBot
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: Applebot-Extended
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 User-agent: Meta-ExternalAgent
 Allow: /
+Disallow: /*.mp3$
+Disallow: /*.m4a$
+Disallow: /*.mp4$
+Disallow: /*.wav$
 
 Sitemap: https://www.boltonfacials.com/sitemap.xml
 
